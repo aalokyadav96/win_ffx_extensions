@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v3.0 Screen Share</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <header class="toolbar">
+      <div class="brand">
+        <span class="dot" id="statusDot"></span>
+        <strong id="brandTitle">V3 // 1s</strong>
+      </div>
+      <div class="meta">
+        <div class="interval-group" role="group" aria-label="Update cadence">
+          <button type="button" class="seg-btn" data-mode="24fps">1/24s</button>
+          <button type="button" class="seg-btn" data-mode="250ms">1/4s</button>
+          <button type="button" class="seg-btn" data-mode="500ms">1/2s</button>
+          <button type="button" class="seg-btn active" data-mode="1s">1s</button>
+        </div>
+        <div class="scale-group" role="group" aria-label="Capture scale">
+          <button type="button" class="seg-btn active" data-scale="1">1x</button>
+          <button type="button" class="seg-btn" data-scale="0.75">0.75x</button>
+          <button type="button" class="seg-btn" data-scale="0.5">0.5x</button>
+        </div>
+        <div class="zoom-group" role="group" aria-label="Zoom controls">
+          <button type="button" class="seg-btn" id="zoomOutBtn">-</button>
+          <button type="button" class="seg-btn" id="zoomResetBtn">100%</button>
+          <button type="button" class="seg-btn" id="zoomInBtn">+</button>
+        </div>
+        <span id="statusText">Connecting...</span>
+        <span id="resText">—</span>
+        <button type="button" class="btn" id="fullscreenBtn">Fullscreen</button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <canvas id="screenCanvas"></canvas>
+    </main>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

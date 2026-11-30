@@ -1,0 +1,1 @@
+go build -o appfirewall.exe main.go

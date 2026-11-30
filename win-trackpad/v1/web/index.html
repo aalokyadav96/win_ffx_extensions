@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Remote Trackpad</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="toolbar">
+    <span id="status" class="status disconnected">Disconnected</span>
+    <div class="toolbar-actions">
+      <label class="speed-control">
+        <span>Speed</span>
+        <input id="sensitivity" type="range" min="0.5" max="3.5" step="0.1" value="1.6" />
+      </label>
+      <button id="kbd-toggle" type="button" aria-label="Toggle Keyboard">⌨️</button>
+    </div>
+  </header>
+
+  <main id="pad" class="trackpad">
+    <div class="pad-hint">
+      1-finger move • Tap click • Double-tap &amp; hold drag<br />
+      2-finger tap right-click • 2-finger slide scroll
+    </div>
+  </main>
+
+  <div id="kbd-bar" class="kbd-bar hidden">
+    <input id="text-input" type="text" placeholder="Type text to send..." autocomplete="off" autocorrect="off" />
+    <button data-vk="8" type="button">⌫</button>
+    <button data-vk="13" type="button">↵</button>
+    <button data-vk="27" type="button">Esc</button>
+    <button data-vk="9" type="button">Tab</button>
+  </div>
+
+  <footer class="mouse-buttons">
+    <button id="btn-left" type="button">Left</button>
+    <button id="btn-mid" type="button">Mid</button>
+    <button id="btn-right" type="button">Right</button>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

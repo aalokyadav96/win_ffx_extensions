@@ -1,0 +1,1 @@
+go build -ldflags="-s -w" -o taskbar.exe main.go advancedFeatures.go

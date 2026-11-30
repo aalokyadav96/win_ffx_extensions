@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <title>Screen Stream</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <header class="toolbar">
+      <div class="brand">
+        <span class="status-dot" id="statusDot"></span>
+        <div class="brand-copy">
+          <strong id="brandTitle">SCREEN STREAM</strong>
+          <span id="statusText" role="status" aria-live="polite">Starting…</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control-group" role="group" aria-label="Frame rate">
+          <span class="group-label">FPS</span>
+          <button class="seg-btn active" data-fps="24">24</button>
+          <button class="seg-btn" data-fps="15">15</button>
+          <button class="seg-btn" data-fps="4">4</button>
+          <button class="seg-btn" data-fps="2">2</button>
+          <button class="seg-btn" data-fps="1">1</button>
+        </div>
+
+        <div class="control-group" role="group" aria-label="Capture scale">
+          <span class="group-label">SIZE</span>
+          <button class="seg-btn" data-scale="0.5">50%</button>
+          <button class="seg-btn active" data-scale="0.75">75%</button>
+          <button class="seg-btn" data-scale="1">100%</button>
+        </div>
+
+        <div class="control-group zoom-controls" role="group" aria-label="Zoom">
+          <button class="seg-btn" id="zoomOutBtn" title="Zoom out (−)">−</button>
+          <button class="seg-btn zoom-value" id="zoomResetBtn" title="Reset zoom (0)">100%</button>
+          <button class="seg-btn" id="zoomInBtn" title="Zoom in (+)">+</button>
+        </div>
+
+        <button class="action-btn" id="pauseBtn">Pause</button>
+        <button class="action-btn" id="fullscreenBtn">Fullscreen</button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <video id="screenVideo" autoplay muted playsinline></video>
+      <div class="stage-hint" id="stageHint">Connecting to screen…</div>
+    </main>
+
+    <footer class="footer">
+      <span>Resolution <strong id="resText">—</strong></span>
+      <span>Playback <strong id="playbackText">—</strong></span>
+      <span>Zoom <strong id="zoomText">100%</strong></span>
+      <span class="keyboard-help">Wheel: zoom · Drag: pan · Space: pause · F: fullscreen · 0: reset</span>
+    </footer>
+  </div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

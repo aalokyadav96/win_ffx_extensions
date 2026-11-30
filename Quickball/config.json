@@ -1,0 +1,80 @@
+{
+  "pos_x": 1180,
+  "pos_y": 380,
+  "pages": [
+    [
+      {
+        "label": "💻",
+        "tooltip": "VS Code",
+        "color": "#2E5A88",
+        "type": "app",
+        "target": "code"
+      },
+      {
+        "label": "🌐",
+        "tooltip": "GitHub",
+        "color": "#3B4252",
+        "type": "url",
+        "target": "https://github.com"
+      },
+      {
+        "label": "📁",
+        "tooltip": "Downloads",
+        "color": "#466B52",
+        "type": "folder",
+        "target": "C:\\Users\\YourName\\Downloads"
+      },
+      {
+        "label": "📋",
+        "tooltip": "Copy Standup Note",
+        "color": "#3E695B",
+        "type": "clipboard",
+        "target": "Working on today's tasks; no blockers."
+      },
+      {
+        "label": "⋯",
+        "tooltip": "Next Page (2/2)",
+        "color": "#5A4E6E",
+        "type": "page_next",
+        "target": ""
+      }
+    ],
+    [
+      {
+        "label": "⏯",
+        "tooltip": "Play / Pause Media",
+        "color": "#386378",
+        "type": "media",
+        "target": "play_pause"
+      },
+      {
+        "label": "🔇",
+        "tooltip": "Mute Audio",
+        "color": "#6E4A3A",
+        "type": "volume",
+        "target": "mute"
+      },
+      {
+        "label": "📂",
+        "tooltip": "Projects Folder",
+        "color": "#6A5B30",
+        "type": "folder",
+        "target": "C:\\Users\\YourName\\Projects"
+      },
+      {
+        "label": "🔒",
+        "tooltip": "Lock PC",
+        "color": "#6E3E48",
+        "type": "lock",
+        "target": ""
+      },
+      {
+        "label": "⋯",
+        "tooltip": "Previous Page (1/2)",
+        "color": "#5A4E6E",
+        "type": "page_next",
+        "target": ""
+      }
+    ]
+  ]
+}

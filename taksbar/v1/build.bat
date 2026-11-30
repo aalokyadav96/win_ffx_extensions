@@ -1,0 +1,1 @@
+CGO_ENABLED=0 go build -ldflags="-H windowsgui -s -w" -o gotaskbar.exe main.go

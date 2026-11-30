@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1Hz Full-Frame Screen Share</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <header class="toolbar">
+      <div class="brand">
+        <span class="dot" id="statusDot"></span>
+        <strong>FRAME // 1Hz</strong>
+      </div>
+      <div class="meta">
+        <span id="statusText">Connecting...</span>
+        <span id="resText">—</span>
+        <button type="button" class="btn" id="fullscreenBtn">Fullscreen</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <canvas id="screenCanvas"></canvas>
+    </main>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <title>Screen Stream</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app" id="appRoot">
+    
+    <!-- Top Control Bar -->
+    <header class="toolbar">
+      <div class="toolbar__brand">
+        <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+        <div class="brand-copy">
+          <h1 class="brand-title" id="brandTitle">SCREEN STREAM</h1>
+          <span class="status-text" id="statusText" role="status" aria-live="polite">Starting…</span>
+        </div>
+      </div>
+
+      <div class="toolbar__controls">
+        <!-- Stream Settings -->
+        <div class="control-cluster" aria-label="Stream settings">
+          <div class="control-group" role="group" aria-label="Frame rate">
+            <span class="group-label" id="fpsLabel">FPS</span>
+            <button type="button" class="seg-btn active" data-fps="24" aria-pressed="true">24</button>
+            <button type="button" class="seg-btn" data-fps="15" aria-pressed="false">15</button>
+            <button type="button" class="seg-btn" data-fps="4" aria-pressed="false">4</button>
+            <button type="button" class="seg-btn" data-fps="2" aria-pressed="false">2</button>
+            <button type="button" class="seg-btn" data-fps="1" aria-pressed="false">1</button>
+          </div>
+
+          <div class="control-group" role="group" aria-label="Capture scale">
+            <span class="group-label" id="scaleLabel">SIZE</span>
+            <button type="button" class="seg-btn" data-scale="0.5" aria-pressed="false">50%</button>
+            <button type="button" class="seg-btn active" data-scale="0.75" aria-pressed="true">75%</button>
+            <button type="button" class="seg-btn" data-scale="1" aria-pressed="false">100%</button>
+          </div>
+        </div>
+
+        <!-- Viewport & Playback Actions -->
+        <div class="control-cluster" aria-label="Viewport actions">
+          <div class="control-group zoom-controls" role="group" aria-label="Zoom">
+            <button type="button" class="seg-btn" id="zoomOutBtn" aria-label="Zoom out" title="Zoom out (−)">−</button>
+            <button type="button" class="seg-btn zoom-value" id="zoomResetBtn" aria-label="Reset zoom" title="Reset zoom (0)">100%</button>
+            <button type="button" class="seg-btn" id="zoomInBtn" aria-label="Zoom in" title="Zoom in (+)">+</button>
+          </div>
+
+          <div class="action-group">
+            <button type="button" class="action-btn" id="pauseBtn">Pause</button>
+            <button type="button" class="action-btn" id="fullscreenBtn">Fullscreen</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Video Viewport -->
+    <main class="stage" id="stage">
+      <div class="stage__viewport" id="viewport">
+        <video id="screenVideo" autoplay muted playsinline></video>
+      </div>
+      <div class="stage__overlay" id="stageHint" role="status">
+        Connecting to screen…
+      </div>
+    </main>
+
+    <!-- Bottom Telemetry & Shortcuts -->
+    <footer class="statusbar">
+      <div class="statusbar__metrics" aria-label="Stream diagnostics">
+        <div class="metric">
+          <span class="metric__label">Resolution</span>
+          <strong class="metric__value" id="resText">—</strong>
+        </div>
+        <div class="metric">
+          <span class="metric__label">Playback</span>
+          <strong class="metric__value" id="playbackText">—</strong>
+        </div>
+        <div class="metric">
+          <span class="metric__label">Zoom</span>
+          <strong class="metric__value" id="zoomText">100%</strong>
+        </div>
+        <div class="metric">
+          <span class="metric__label">Viewers</span>
+          <strong class="metric__value" id="viewerText">—</strong>
+        </div>
+        <div class="metric">
+          <span class="metric__label">Encoder</span>
+          <strong class="metric__value" id="encoderText">—</strong>
+        </div>
+      </div>
+
+      <div class="statusbar__shortcuts" aria-label="Keyboard shortcuts">
+        <span><kbd>Wheel</kbd> Zoom</span>
+        <span><kbd>Drag</kbd> Pan</span>
+        <span><kbd>Space</kbd> Pause</span>
+        <span><kbd>F</kbd> Fullscreen</span>
+        <span><kbd>0</kbd> Reset</span>
+      </div>
+    </footer>
+
+  </div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

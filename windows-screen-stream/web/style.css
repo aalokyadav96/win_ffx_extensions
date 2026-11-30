@@ -1,0 +1,475 @@
+/* ==========================================================================
+   Fluent Dark Design System Tokens
+   ========================================================================== */
+:root {
+  /* Backgrounds & Mica/Acrylic Surfaces */
+  --bg-canvas: #10131b;
+  --bg-surface: rgba(24, 28, 39, 0.78);
+  --bg-surface-elevated: rgba(34, 40, 54, 0.85);
+  --bg-control: rgba(255, 255, 255, 0.05);
+  --bg-control-hover: rgba(255, 255, 255, 0.09);
+  --bg-control-active: rgba(255, 255, 255, 0.14);
+
+  /* Fluent Accent (Windows 11 Cobalt/Sky Blue) */
+  --accent-primary: #60cdff;
+  --accent-hover: #77d5ff;
+  --accent-pressed: #4cc2ff;
+  --accent-text: #06141f;
+  --accent-subtle: rgba(96, 205, 255, 0.14);
+
+  /* Semantic Status */
+  --status-live: #6ccb5f;
+  --status-warn: #fce100;
+  --status-error: #ff99a4;
+
+  /* Text Hierarchy */
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.72);
+  --text-tertiary: rgba(255, 255, 255, 0.48);
+
+  /* Fluent Hairline Borders (Top highlight bevel + subtle stroke) */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-top-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.09);
+
+  /* Geometry & Motion */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+  --ease-fluent: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+
+  /* Typography */
+  --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+/* ==========================================================================
+   Reset & App Shell
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  width: 100vw;
+  background: radial-gradient(circle at 50% 0%, #171d2b 0%, var(--bg-canvas) 65%);
+}
+
+/* ==========================================================================
+   Top Toolbar (Acrylic Command Bar)
+   ========================================================================== */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 10px 18px;
+  background: var(--bg-surface);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: var(--border-top-highlight), 0 4px 16px rgba(0, 0, 0, 0.24);
+  z-index: 20;
+}
+
+/* Brand & Connection Status */
+.toolbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 165px;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-pill);
+  background-color: var(--status-warn);
+  box-shadow: 0 0 0 3px rgba(252, 225, 0, 0.16);
+  flex-shrink: 0;
+  transition: background-color var(--duration-normal) var(--ease-fluent),
+              box-shadow var(--duration-normal) var(--ease-fluent);
+}
+
+/* Optional JS state hooks for status dot */
+.status-dot.live,
+.app.is-live .status-dot {
+  background-color: var(--status-live);
+  box-shadow: 0 0 0 3px rgba(108, 203, 95, 0.18), 0 0 10px rgba(108, 203, 95, 0.45);
+}
+
+.status-dot.error,
+.app.is-error .status-dot {
+  background-color: var(--status-error);
+  box-shadow: 0 0 0 3px rgba(255, 153, 164, 0.18);
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.status-text {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.2;
+}
+
+/* Controls Layout */
+.toolbar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.control-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.control-cluster + .control-cluster {
+  padding-left: 14px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+/* Segmented Control Pill Container */
+.control-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.group-label {
+  padding: 0 8px 0 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+}
+
+/* Segmented Buttons */
+.seg-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 9px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-fluent),
+              color var(--duration-fast) var(--ease-fluent),
+              border-color var(--duration-fast) var(--ease-fluent),
+              transform 80ms var(--ease-fluent);
+}
+
+.seg-btn:hover {
+  background: var(--bg-control-hover);
+  color: var(--text-primary);
+}
+
+.seg-btn:active {
+  transform: scale(0.97);
+}
+
+.seg-btn.active,
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent-primary);
+  color: var(--accent-text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.seg-btn.active:hover,
+.seg-btn[aria-pressed="true"]:hover {
+  background: var(--accent-hover);
+  color: var(--accent-text);
+}
+
+.zoom-value {
+  min-width: 52px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+/* Fluent Action Buttons */
+.action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.action-btn {
+  appearance: none;
+  background: var(--bg-control);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--border-top-highlight);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 13px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-fluent),
+              border-color var(--duration-fast) var(--ease-fluent),
+              transform 80ms var(--ease-fluent);
+}
+
+.action-btn:hover {
+  background: var(--bg-control-hover);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.action-btn:active {
+  background: var(--bg-control-active);
+  transform: scale(0.98);
+}
+
+.action-btn.active,
+.action-btn[aria-pressed="true"] {
+  background: var(--accent-subtle);
+  border-color: rgba(96, 205, 255, 0.45);
+  color: var(--accent-primary);
+}
+
+/* Keyboard Focus Ring (Fluent Reveal Focus) */
+.seg-btn:focus-visible,
+.action-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Main Video Viewport
+   ========================================================================== */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background-color: #0b0d13;
+  /* Subtle technical dot grid */
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.stage__viewport {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+  will-change: transform;
+  cursor: grab;
+}
+
+.stage__viewport:active {
+  cursor: grabbing;
+}
+
+#screenVideo {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border-subtle);
+  background: #000;
+  pointer-events: none;
+}
+
+/* Floating Acrylic Status Pill */
+.stage__overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-elevated);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--border-top-highlight), 0 8px 28px rgba(0, 0, 0, 0.45);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  transition: opacity var(--duration-normal) var(--ease-fluent),
+              transform var(--duration-normal) var(--ease-fluent);
+}
+
+.stage__overlay.hidden,
+.stage__overlay[hidden] {
+  opacity: 0;
+  transform: translate(-50%, -46%) scale(0.97);
+}
+
+/* ==========================================================================
+   Bottom Status Bar (Telemetry & Shortcuts)
+   ========================================================================== */
+.statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 7px 18px;
+  background: var(--bg-surface);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  z-index: 20;
+}
+
+.statusbar__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.metric + .metric::before {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: 11px;
+  background: var(--border-subtle);
+  margin-right: 10px;
+}
+
+.metric__label {
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+.metric__value {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* Keyboard Shortcuts with Fluent Keycaps */
+.statusbar__shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--text-tertiary);
+}
+
+.statusbar__shortcuts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ==========================================================================
+   Fullscreen & Responsive Adjustments
+   ========================================================================== */
+:fullscreen .stage #screenVideo,
+.app.is-fullscreen #screenVideo {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 960px) {
+  .control-cluster + .control-cluster {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .statusbar__shortcuts {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .toolbar {
+    padding: 8px 12px;
+  }
+
+  .statusbar {
+    padding: 6px 12px;
+  }
+
+  .metric + .metric::before {
+    display: none;
+  }
+}

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scanline Screen Share</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">
+      <span class="dot" id="statusDot"></span>
+      <strong>SCANLINE // 1Hz</strong>
+    </div>
+    <div class="meta">
+      <span id="statusText">Connecting...</span>
+      <span id="resText">—</span>
+      <label class="toggle">
+        <input type="checkbox" id="beamToggle" checked />
+        Sweep Beam
+      </label>
+    </div>
+  </header>
+
+  <main class="stage">
+    <canvas id="screenCanvas"></canvas>
+  </main>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
