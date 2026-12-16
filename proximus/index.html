@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoProxy Bridge — :55555</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #181b23;
+      --border: #2a2f3d;
+      --text: #e6e8ee;
+      --muted: #8b93a7;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+    .header { display: flex; justify-content: space-between; align-items: center; }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; background: #1e293b; color: var(--green); border: 1px solid var(--border); }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-val { font-size: 1.4rem; font-weight: 600; margin-top: 4px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"] {
+      width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.9rem;
+    }
+    .row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+    button {
+      padding: 8px 14px; border-radius: 6px; border: none; cursor: pointer;
+      background: var(--accent); color: #fff; font-weight: 600; font-size: 0.85rem;
+    }
+    button.secondary { background: #262b38; border: 1px solid var(--border); }
+    button:hover { opacity: 0.92; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .log-wrap { max-height: 440px; overflow-y: auto; }
+    .tag-bridge { color: var(--amber); font-weight: 600; }
+    .tag-direct { color: var(--green); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>GoProxy Bridge <span style="color:var(--muted);font-weight:400;">| Port 55555</span></h1>
+      <span class="badge" id="proxyAddr">Listening: 127.0.0.1:55555</span>
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="stat-label">Active Tunnels</div><div class="stat-val" id="sActive">0</div></div>
+      <div class="card"><div class="stat-label">Total Requests</div><div class="stat-val" id="sTotal">0</div></div>
+      <div class="card"><div class="stat-label">Sent (TX)</div><div class="stat-val" id="sTx">0 B</div></div>
+      <div class="card"><div class="stat-label">Received (RX)</div><div class="stat-val" id="sRx">0 B</div></div>
+    </div>
+
+    <div class="card">
+      <label>Upstream Bridge Proxy URL (SOCKS5 / SOCKS5H / HTTP)</label>
+      <input type="text" id="upstreamUrl" placeholder="socks5h://127.0.0.1:1080 or http://127.0.0.1:8080" />
+      <div class="row">
+        <input type="checkbox" id="upstreamEnabled" />
+        <label for="upstreamEnabled" style="margin:0;color:var(--text);">Enable Upstream Proxy Bridge</label>
+        <button onclick="saveConfig()" style="margin-left:auto;">Apply Route</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong>Live Traffic Stream</strong>
+        <button class="secondary" onclick="document.getElementById('logs').innerHTML=''">Clear</button>
+      </div>
+      <div class="log-wrap">
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Method</th><th>Target Host</th><th>Route</th><th>Status</th><th>RX</th></tr>
+          </thead>
+          <tbody id="logs"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fmtBytes = b => b < 1024 ? b + ' B' : b < 1048576 ? (b/1024).toFixed(1) + ' KB' : (b/1048576).toFixed(2) + ' MB';
+
+    function renderStats(s) {
+      document.getElementById('sActive').textContent = s.active_conns;
+      document.getElementById('sTotal').textContent = s.total_reqs;
+      document.getElementById('sTx').textContent = fmtBytes(s.bytes_tx);
+      document.getElementById('sRx').textContent = fmtBytes(s.bytes_rx);
+    }
+
+    async function loadConfig() {
+      const res = await fetch('/api/config');
+      const cfg = await res.json();
+      document.getElementById('proxyAddr').textContent = 'Listening: ' + cfg.listen_addr;
+      document.getElementById('upstreamUrl').value = cfg.upstream_url;
+      document.getElementById('upstreamEnabled').checked = cfg.upstream_enabled;
+    }
+
+    async function saveConfig() {
+      const payload = {
+        upstream_url: document.getElementById('upstreamUrl').value.trim(),
+        upstream_enabled: document.getElementById('upstreamEnabled').checked,
+      };
+      await fetch('/api/config', { method: 'POST', body: JSON.stringify(payload) });
+    }
+
+    const evtSource = new EventSource('/api/events');
+    evtSource.onmessage = (e) => {
+      const ev = JSON.parse(e.data);
+      if (ev.type === 'stats' && ev.stats) {
+        renderStats(ev.stats);
+        return;
+      }
+      if (ev.type === 'log' && ev.log) {
+        const d = ev.log;
+        const tbody = document.getElementById('logs');
+        const tr = document.createElement('tr');
+        const routeClass = d.route.startsWith('SOCKS5') || d.route.startsWith('HTTP-BRIDGE') ? 'tag-bridge' : 'tag-direct';
+        tr.innerHTML = `
+          <td>${d.time}</td>
+          <td>${d.method}</td>
+          <td>${d.host}</td>
+          <td class="${routeClass}">${d.route}</td>
+          <td>${d.status}</td>
+          <td>${fmtBytes(d.bytes_out)}</td>
+        `;
+        tbody.prepend(tr);
+        if (tbody.children.length > 200) tbody.removeChild(tbody.lastChild);
+      }
+    };
+
+    loadConfig();
+  </script>
+</body>
+</html>
