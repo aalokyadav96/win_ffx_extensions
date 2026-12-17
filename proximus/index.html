@@ -1,142 +1,233 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GoProxy Bridge — :55555</title>
-  <style>
-    :root {
-      --bg: #0f1117;
-      --panel: #181b23;
-      --border: #2a2f3d;
-      --text: #e6e8ee;
-      --muted: #8b93a7;
-      --accent: #3b82f6;
-      --green: #10b981;
-      --amber: #f59e0b;
-    }
-    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
-    .header { display: flex; justify-content: space-between; align-items: center; }
-    h1 { margin: 0; font-size: 1.25rem; }
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; background: #1e293b; color: var(--green); border: 1px solid var(--border); }
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
-    .stat-label { font-size: 0.78rem; color: var(--muted); }
-    .stat-val { font-size: 1.4rem; font-weight: 600; margin-top: 4px; }
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
-    input[type="text"] {
-      width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 0.9rem;
-    }
-    .row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
-    button {
-      padding: 8px 14px; border-radius: 6px; border: none; cursor: pointer;
-      background: var(--accent); color: #fff; font-weight: 600; font-size: 0.85rem;
-    }
-    button.secondary { background: #262b38; border: 1px solid var(--border); }
-    button:hover { opacity: 0.92; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    .log-wrap { max-height: 440px; overflow-y: auto; }
-    .tag-bridge { color: var(--amber); font-weight: 600; }
-    .tag-direct { color: var(--green); }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>GoProxy Bridge</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#111a2d;--panel2:#0d1628;--line:#26334b;--text:#e8edf7;--muted:#91a0b8;--blue:#5b9cff;--green:#35d39a;--amber:#f6b94b;--red:#ff6b78;--radius:14px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#14213b 0,var(--bg) 48%);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea{font:inherit}button{border:0;border-radius:9px;padding:9px 14px;background:var(--blue);color:#061326;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.08)}button:disabled{opacity:.55;cursor:wait}.secondary{background:#1b2941;color:var(--text);border:1px solid var(--line)}.danger{background:#3a202c;color:#ffb4bc;border:1px solid #663344}
+.wrap{max-width:1440px;margin:auto;padding:28px 22px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:13px}.brand h1{font-size:20px;margin:0;letter-spacing:-.4px}.sub{font-size:12px;color:var(--muted)}.statusbar{display:flex;gap:8px;flex-wrap:wrap}.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;background:#101a2c;color:var(--muted);font-size:12px}.dot{width:7px;height:7px;border-radius:50%;background:var(--amber)}.pill.ok .dot{background:var(--green);box-shadow:0 0 10px #35d39a66}.pill.bad .dot{background:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{background:linear-gradient(180deg,#131e33,#10192b);border:1px solid var(--line);border-radius:var(--radius);padding:17px;min-width:0;box-shadow:0 10px 30px #00000016}.stat{min-height:112px}.stat-head{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}.stat-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#1b2d4a;color:#8ab7ff}.value{font-size:27px;font-weight:750;letter-spacing:-.7px;margin-top:9px}.hint{font-size:11px;color:var(--muted);margin-top:2px}.section{margin-top:16px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.section-head h2{font-size:14px;margin:0}.section-head p{margin:2px 0 0;color:var(--muted);font-size:11px}.columns{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);gap:16px}.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}.field label{font-size:12px;color:var(--muted)}input[type=text],input[type=password],select,textarea{width:100%;border:1px solid var(--line);background:#0b1425;color:var(--text);border-radius:9px;padding:10px 11px;outline:none}input:focus,textarea:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #5b9cff20}textarea{min-height:76px;resize:vertical}.checkline{display:flex;align-items:center;gap:9px;color:var(--text);font-size:13px}.checkline input{accent-color:var(--blue);width:16px;height:16px}.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:15px}.muted{color:var(--muted)}.notice{display:none;padding:9px 11px;border-radius:9px;margin-top:12px;font-size:12px}.notice.show{display:block}.notice.success{background:#10352e;color:#9df0d0;border:1px solid #23624f}.notice.error{background:#3a202c;color:#ffb4bc;border:1px solid #663344}.chart{height:190px;width:100%;display:block}.chart-legend{display:flex;gap:16px;color:var(--muted);font-size:11px;margin-top:5px}.legend-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar input{max-width:230px}.toolbar select{width:auto;min-width:130px}.table-wrap{overflow:auto;max-height:480px;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid #223047}th{position:sticky;top:0;background:#152139;color:var(--muted);font-weight:650;z-index:1}tbody tr:hover{background:#ffffff08}tbody tr:last-child td{border-bottom:0}.route-bridge{color:var(--amber)}.route-direct{color:var(--green)}.status-error{color:var(--red)}.status-ok{color:var(--green)}.empty{text-align:center;color:var(--muted);padding:28px}.footer{margin-top:18px;color:#71809a;font-size:11px;text-align:center}.small{font-size:11px}.right{margin-left:auto}.hidden{display:none!important}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}}
+@media(max-width:620px){.wrap{padding:18px 12px 35px}.top{align-items:flex-start;flex-direction:column}.grid{gap:9px}.card{padding:13px}.value{font-size:23px}.toolbar{width:100%}.toolbar input{max-width:none;flex:1}.section-head{align-items:flex-start;flex-direction:column}}
+</style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>GoProxy Bridge <span style="color:var(--muted);font-weight:400;">| Port 55555</span></h1>
-      <span class="badge" id="proxyAddr">Listening: 127.0.0.1:55555</span>
+<div class="wrap">
+  <header class="top">
+    <h1>GoProxy Bridge</h1><div class="sub">LOCAL PROXY CONTROL CENTER · <span id="listenAddr">127.0.0.1:55555</span></div></div></div>
+    <div class="statusbar">
+      <span class="pill" id="proxyStatus"><i class="dot"></i><span>Proxy status unknown</span></span>
+      <span class="pill" id="eventStatus"><i class="dot"></i><span>Events connecting</span></span>
+      <span class="pill" id="upstreamStatus"><i class="dot"></i><span>Upstream disabled</span></span>
     </div>
+  </header>
 
-    <div class="grid">
-      <div class="card"><div class="stat-label">Active Tunnels</div><div class="stat-val" id="sActive">0</div></div>
-      <div class="card"><div class="stat-label">Total Requests</div><div class="stat-val" id="sTotal">0</div></div>
-      <div class="card"><div class="stat-label">Sent (TX)</div><div class="stat-val" id="sTx">0 B</div></div>
-      <div class="card"><div class="stat-label">Received (RX)</div><div class="stat-val" id="sRx">0 B</div></div>
-    </div>
+  <section class="grid">
+    <article class="card stat"><div class="stat-head"><span>Active connections</span><span class="stat-icon">⇄</span></div><div class="value" id="sActive">0</div><div class="hint">Current proxy requests / tunnels</div></article>
+    <article class="card stat"><div class="stat-head"><span>Total requests</span><span class="stat-icon">↗</span></div><div class="value" id="sTotal">0</div><div class="hint"><span id="sRPS">0.0</span> requests per second</div></article>
+    <article class="card stat"><div class="stat-head"><span>Upload throughput</span><span class="stat-icon">↑</span></div><div class="value" id="sTxRate">0 B/s</div><div class="hint">Total sent: <span id="sTxTotal">0 B</span></div></article>
+    <article class="card stat"><div class="stat-head"><span>Download throughput</span><span class="stat-icon">↓</span></div><div class="value" id="sRxRate">0 B/s</div><div class="hint">Total received: <span id="sRxTotal">0 B</span></div></article>
+    <article class="card stat"><div class="stat-head"><span>Average latency</span><span class="stat-icon">◷</span></div><div class="value" id="sLatency">0 ms</div><div class="hint">Average request / tunnel lifetime</div></article>
+    <article class="card stat"><div class="stat-head"><span>Proxy uptime</span><span class="stat-icon">◴</span></div><div class="value" id="sUptime">0s</div><div class="hint">Since process start</div></article>
+  </section>
 
-    <div class="card">
-      <label>Upstream Bridge Proxy URL (SOCKS5 / SOCKS5H / HTTP)</label>
-      <input type="text" id="upstreamUrl" placeholder="socks5h://127.0.0.1:1080 or http://127.0.0.1:8080" />
-      <div class="row">
-        <input type="checkbox" id="upstreamEnabled" />
-        <label for="upstreamEnabled" style="margin:0;color:var(--text);">Enable Upstream Proxy Bridge</label>
-        <button onclick="saveConfig()" style="margin-left:auto;">Apply Route</button>
-      </div>
-    </div>
+  <div class="columns section">
+    <section class="card">
+      <div class="section-head"><div><h2>Traffic throughput</h2><p>Live payload throughput, sampled once per second</p></div><span class="pill ok"><i class="dot"></i>Live</span></div>
+      <canvas id="trafficChart" class="chart" aria-label="Live upload and download throughput chart"></canvas>
+      <div class="chart-legend"><span><i class="legend-dot" style="background:#5b9cff"></i>Upload</span><span><i class="legend-dot" style="background:#35d39a"></i>Download</span></div>
+    </section>
 
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong>Live Traffic Stream</strong>
-        <button class="secondary" onclick="document.getElementById('logs').innerHTML=''">Clear</button>
-      </div>
-      <div class="log-wrap">
-        <table>
-          <thead>
-            <tr><th>Time</th><th>Method</th><th>Target Host</th><th>Route</th><th>Status</th><th>RX</th></tr>
-          </thead>
-          <tbody id="logs"></tbody>
-        </table>
-      </div>
-    </div>
+    <section class="card">
+      <div class="section-head"><div><h2>Upstream routing</h2><p>Changes are saved to config.json</p></div></div>
+      <form id="configForm">
+        <label class="checkline"><input type="checkbox" id="upstreamEnabled"> Enable upstream proxy</label>
+        <div class="field"><label for="upstreamUrl">Upstream URL</label><input id="upstreamUrl" type="text" spellcheck="false" placeholder="socks5h://127.0.0.1:1080"></div>
+        <div class="small muted">Supported upstream schemes: SOCKS5, SOCKS5H, HTTP and HTTPS. HTTPS CONNECT tunnels use the configured upstream as well.</div>
+        <div class="field"><label for="directHosts">Direct-route host rules (one per line or comma-separated)</label><textarea id="directHosts" placeholder="intranet.example.com&#10;.internal.example"></textarea><div class="small muted">Exact host and subdomains bypass the upstream. Direct routes use local DNS.</div></div>
+        <div class="actions"><button type="button" id="testBtn" class="secondary">Test upstream</button><button type="submit" id="applyBtn">Apply configuration</button></div>
+        <div id="configNotice" class="notice" role="status"></div>
+        <div id="testNotice" class="notice" role="status"></div>
+      </form>
+    </section>
   </div>
 
-  <script>
-    const fmtBytes = b => b < 1024 ? b + ' B' : b < 1048576 ? (b/1024).toFixed(1) + ' KB' : (b/1048576).toFixed(2) + ' MB';
+  <section class="card section">
+    <div class="section-head"><div><h2>Live traffic monitor</h2><p>Recent requests and completed tunnels · newest first</p></div><div class="toolbar"><input id="searchBox" type="text" placeholder="Search destination..." aria-label="Search destination"><select id="routeFilter"><option value="all">All routes</option><option value="bridge">Upstream</option><option value="direct">Direct</option><option value="error">Errors only</option></select><button class="secondary" id="clearBtn" type="button">Clear view</button></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Time</th><th>Method</th><th>Destination</th><th>Route</th><th>Status</th><th>TX</th><th>RX</th><th>Duration</th></tr></thead><tbody id="logs"><tr><td colspan="8" class="empty">Waiting for traffic...</td></tr></tbody></table></div>
+    <div class="small muted" style="margin-top:9px">Showing the latest 200 matching entries. Clearing the view does not delete server-side history.</div>
+  </section>
+  <div class="footer">GoProxy Bridge · Dashboard API is restricted to loopback clients · Traffic byte counts represent payload bytes, not full wire overhead.</div>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const fmtBytes = value => {
+  const n = Number(value) || 0;
+  if (n < 1024) return `${Math.round(n)} B`;
+  if (n < 1048576) return `${(n/1024).toFixed(1)} KB`;
+  if (n < 1073741824) return `${(n/1048576).toFixed(2)} MB`;
+  return `${(n/1073741824).toFixed(2)} GB`;
+};
+const fmtRate = value => `${fmtBytes(value)}/s`;
+const fmtDuration = ms => ms < 1000 ? `${ms} ms` : `${(ms/1000).toFixed(2)} s`;
+const fmtUptime = seconds => {
+  const d=Math.floor(seconds/86400), h=Math.floor(seconds%86400/3600), m=Math.floor(seconds%3600/60), s=seconds%60;
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m ${s}s` : `${s}s`;
+};
+let allLogs = [];
+let eventSource;
+const history = {tx: Array(60).fill(0), rx: Array(60).fill(0)};
 
-    function renderStats(s) {
-      document.getElementById('sActive').textContent = s.active_conns;
-      document.getElementById('sTotal').textContent = s.total_reqs;
-      document.getElementById('sTx').textContent = fmtBytes(s.bytes_tx);
-      document.getElementById('sRx').textContent = fmtBytes(s.bytes_rx);
-    }
+function setPill(id, text, state) {
+  const el=$(id); el.className=`pill ${state||''}`; el.querySelector('span').textContent=text;
+}
+function showNotice(id, message, type) {
+  const el=$(id); el.textContent=message; el.className=`notice show ${type}`;
+}
+function renderStats(s) {
+  $('sActive').textContent=s.active_conns ?? 0;
+  $('sTotal').textContent=Number(s.total_reqs ?? 0).toLocaleString();
+  $('sTxRate').textContent=fmtRate(s.tx_per_sec);
+  $('sRxRate').textContent=fmtRate(s.rx_per_sec);
+  $('sTxTotal').textContent=fmtBytes(s.bytes_tx);
+  $('sRxTotal').textContent=fmtBytes(s.bytes_rx);
+  $('sLatency').textContent=`${Number(s.avg_latency_ms||0).toFixed(1)} ms`;
+  $('sRPS').textContent=Number(s.req_per_sec||0).toFixed(1);
+  $('sUptime').textContent=fmtUptime(s.uptime_seconds||0);
+  history.tx.push(Number(s.tx_per_sec)||0); history.tx.shift();
+  history.rx.push(Number(s.rx_per_sec)||0); history.rx.shift();
+  drawChart();
+}
+function drawChart() {
+  const canvas=$('trafficChart'), rect=canvas.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  if (!rect.width) return;
+  canvas.width=Math.floor(rect.width*dpr); canvas.height=Math.floor(190*dpr);
+  const ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
+  const w=rect.width,h=190,pad=10;
+  ctx.clearRect(0,0,w,h);
+  const max=Math.max(1024,...history.tx,...history.rx)*1.15;
+  ctx.font='10px system-ui'; ctx.fillStyle='#8292ad'; ctx.strokeStyle='#26334b'; ctx.lineWidth=1;
+  for(let i=0;i<4;i++){const y=pad+(h-pad*2)*i/3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  const draw=(values,color)=>{
+    ctx.beginPath();
+    values.forEach((v,i)=>{const x=i/(values.length-1)*w,y=h-pad-(v/max)*(h-pad*2);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+    ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();
+  };
+  draw(history.tx,'#5b9cff');draw(history.rx,'#35d39a');
+}
+window.addEventListener('resize',drawChart);
 
-    async function loadConfig() {
-      const res = await fetch('/api/config');
-      const cfg = await res.json();
-      document.getElementById('proxyAddr').textContent = 'Listening: ' + cfg.listen_addr;
-      document.getElementById('upstreamUrl').value = cfg.upstream_url;
-      document.getElementById('upstreamEnabled').checked = cfg.upstream_enabled;
-    }
+function addCell(row, value, className='') {
+  const cell=document.createElement('td');
+  cell.textContent=String(value ?? '');
+  if(className) cell.className=className;
+  row.appendChild(cell);
+}
+function renderLogs() {
+  const body=$('logs'); body.replaceChildren();
+  const query=$('searchBox').value.trim().toLowerCase();
+  const filter=$('routeFilter').value;
+  const filtered=allLogs.filter(item=>{
+    const route=String(item.route||'').toLowerCase();
+    const status=String(item.status||'').toLowerCase();
+    if(query && !String(item.host||'').toLowerCase().includes(query)) return false;
+    if(filter==='bridge' && !(route.includes('socks')||route.includes('http'))) return false;
+    if(filter==='direct' && !route.includes('direct')) return false;
+    if(filter==='error' && !(status.includes('error')||status.includes('502')||status.includes('fail'))) return false;
+    return true;
+  }).slice(0,200);
+  if(!filtered.length){const row=document.createElement('tr');const cell=document.createElement('td');cell.colSpan=8;cell.className='empty';cell.textContent='No matching traffic entries.';row.appendChild(cell);body.appendChild(row);return;}
+  for(const item of filtered){
+    const row=document.createElement('tr');
+    addCell(row,item.time);addCell(row,item.method);addCell(row,item.host);
+    const route=String(item.route||'');
+    addCell(row,route,route.toLowerCase().includes('direct')?'route-direct':'route-bridge');
+    const status=String(item.status||'');
+    addCell(row,status,status.includes('200')||status.startsWith('2')?'status-ok':(status.includes('502')||status.toLowerCase().includes('error')?'status-error':''));
+    addCell(row,fmtBytes(item.bytes_tx));addCell(row,fmtBytes(item.bytes_rx));addCell(row,fmtDuration(Number(item.duration_ms)||0));
+    body.appendChild(row);
+  }
+}
+function appendLog(item) { allLogs.unshift(item); if(allLogs.length>500)allLogs.length=500; renderLogs(); }
 
-    async function saveConfig() {
-      const payload = {
-        upstream_url: document.getElementById('upstreamUrl').value.trim(),
-        upstream_enabled: document.getElementById('upstreamEnabled').checked,
-      };
-      await fetch('/api/config', { method: 'POST', body: JSON.stringify(payload) });
-    }
-
-    const evtSource = new EventSource('/api/events');
-    evtSource.onmessage = (e) => {
-      const ev = JSON.parse(e.data);
-      if (ev.type === 'stats' && ev.stats) {
-        renderStats(ev.stats);
-        return;
-      }
-      if (ev.type === 'log' && ev.log) {
-        const d = ev.log;
-        const tbody = document.getElementById('logs');
-        const tr = document.createElement('tr');
-        const routeClass = d.route.startsWith('SOCKS5') || d.route.startsWith('HTTP-BRIDGE') ? 'tag-bridge' : 'tag-direct';
-        tr.innerHTML = `
-          <td>${d.time}</td>
-          <td>${d.method}</td>
-          <td>${d.host}</td>
-          <td class="${routeClass}">${d.route}</td>
-          <td>${d.status}</td>
-          <td>${fmtBytes(d.bytes_out)}</td>
-        `;
-        tbody.prepend(tr);
-        if (tbody.children.length > 200) tbody.removeChild(tbody.lastChild);
-      }
-    };
-
-    loadConfig();
-  </script>
+async function loadConfig() {
+  try {
+    const res=await fetch('/api/config');
+    if(!res.ok)throw new Error(await res.text());
+    const cfg=await res.json();
+    $('listenAddr').textContent=cfg.listen_addr;
+    $('upstreamEnabled').checked=!!cfg.upstream_enabled;
+    $('upstreamUrl').value=cfg.upstream_url||'';
+    $('directHosts').value=(cfg.direct_hosts||[]).join('\n');
+    setPill('proxyStatus','Proxy API reachable','ok');
+    setPill('upstreamStatus',cfg.upstream_enabled?'Upstream enabled':'Upstream disabled',cfg.upstream_enabled?'ok':'');
+  } catch(err) {
+    setPill('proxyStatus','API unavailable','bad');
+    showNotice('configNotice',`Could not load configuration: ${err.message}`,'error');
+  }
+}
+function parseHosts(value) {
+  return value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+}
+async function saveConfig(event) {
+  if(event)event.preventDefault();
+  const button=$('applyBtn');button.disabled=true;button.textContent='Applying...';
+  const payload={
+    upstream_enabled:$('upstreamEnabled').checked,
+    upstream_url:$('upstreamUrl').value.trim(),
+    direct_hosts:parseHosts($('directHosts').value)
+  };
+  try {
+    const res=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!res.ok)throw new Error(await res.text());
+    const cfg=await res.json();
+    setPill('upstreamStatus',cfg.upstream_enabled?'Upstream enabled':'Upstream disabled',cfg.upstream_enabled?'ok':'');
+    showNotice('configNotice','Configuration validated and saved to disk.','success');
+  } catch(err) { showNotice('configNotice',err.message,'error'); }
+  finally {button.disabled=false;button.textContent='Apply configuration';}
+}
+async function testUpstream() {
+  const button=$('testBtn');button.disabled=true;button.textContent='Testing...';
+  try {
+    // Test the currently saved route, not unsaved form values.
+    const res=await fetch('/api/test',{method:'POST'});
+    const result=await res.json();
+    if(!res.ok)throw new Error(result.message||'Test request failed');
+    showNotice('testNotice',`${result.ok?'Connection successful':'Connection failed'} · ${result.route||''} · ${result.duration_ms??0} ms · ${result.message}`,result.ok?'success':'error');
+  } catch(err) {showNotice('testNotice',err.message,'error');}
+  finally {button.disabled=false;button.textContent='Test upstream';}
+}
+function connectEvents() {
+  if(eventSource)eventSource.close();
+  eventSource=new EventSource('/api/events');
+  eventSource.onopen=()=>setPill('eventStatus','Live events connected','ok');
+  eventSource.onerror=()=>setPill('eventStatus','Reconnecting to events','bad');
+  eventSource.onmessage=(message)=>{
+    try {
+      const event=JSON.parse(message.data);
+      if(event.type==='stats'&&event.stats)renderStats(event.stats);
+      if(event.type==='log'&&event.log)appendLog(event.log);
+    } catch(err) {console.warn('Ignored malformed event',err);}
+  };
+}
+async function loadInitialData() {
+  try {
+    const [statsRes,logsRes]=await Promise.all([fetch('/api/stats'),fetch('/api/logs')]);
+    if(statsRes.ok)renderStats(await statsRes.json());
+    if(logsRes.ok){allLogs=(await logsRes.json()).reverse();renderLogs();}
+  } catch(err) {console.warn('Initial dashboard data unavailable',err);}
+}
+$('configForm').addEventListener('submit',saveConfig);
+$('testBtn').addEventListener('click',testUpstream);
+$('clearBtn').addEventListener('click',()=>{allLogs=[];renderLogs();});
+$('searchBox').addEventListener('input',renderLogs);
+$('routeFilter').addEventListener('change',renderLogs);
+loadConfig();loadInitialData();connectEvents();
+</script>
 </body>
 </html>
