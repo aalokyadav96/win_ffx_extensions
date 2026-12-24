@@ -1,0 +1,12 @@
+{
+  "listen_addr": "127.0.0.1:55555",
+  "web_ui_addr": "127.0.0.1:8090",
+  "upstream_enabled": true,
+  "upstream_url": "socks5h://127.0.0.1:1080",
+  "chain_enabled": true,
+  "chain_url": "socks5://user:password@192.168.1.100:1080",
+  "direct_hosts": [
+    "localhost",
+    "127.0.0.1"
+  ]
+}

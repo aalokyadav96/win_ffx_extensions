@@ -33,6 +33,8 @@ type ProxyConfig struct {
 	WebUIAddr       string   `json:"web_ui_addr"`
 	UpstreamEnabled bool     `json:"upstream_enabled"`
 	UpstreamURL     string   `json:"upstream_url"`
+	ChainEnabled    bool     `json:"chain_enabled"`
+	ChainURL        string   `json:"chain_url"`
 	DirectHosts     []string `json:"direct_hosts"`
 }
 
@@ -271,6 +273,36 @@ func validateConfig(cfg ProxyConfig) error {
 				return errors.New("upstream credentials contain invalid characters")
 			}
 		}
+		if cfg.ChainEnabled {
+			if !cfg.UpstreamEnabled {
+				return errors.New("enable the primary upstream before enabling proxy chaining")
+			}
+			u, err := url.Parse(strings.TrimSpace(cfg.ChainURL))
+			if err != nil {
+				return fmt.Errorf("invalid second upstream URL: %w", err)
+			}
+			switch strings.ToLower(u.Scheme) {
+			case "socks5", "socks5h", "http", "https":
+			default:
+				return errors.New("second upstream scheme must be socks5, socks5h, http or https")
+			}
+			if u.Hostname() == "" {
+				return errors.New("second upstream URL must include a hostname")
+			}
+			if u.Port() != "" {
+				p, err := strconv.Atoi(u.Port())
+				if err != nil || p < 1 || p > 65535 {
+					return errors.New("second upstream port must be between 1 and 65535")
+				}
+			}
+			if u.User != nil {
+				username := u.User.Username()
+				password, _ := u.User.Password()
+				if strings.ContainsAny(username+password, "\r\n") {
+					return errors.New("second upstream credentials contain invalid characters")
+				}
+			}
+		}
 	}
 	for _, host := range cfg.DirectHosts {
 		host = strings.TrimSpace(strings.ToLower(host))
@@ -334,132 +366,6 @@ func writeAll(w io.Writer, data []byte) error {
 	return nil
 }
 
-func dialSOCKS5(ctx context.Context, proxyURL *url.URL, targetAddr string) (net.Conn, error) {
-	proxyHost := proxyURL.Host
-	if proxyURL.Port() == "" {
-		proxyHost = net.JoinHostPort(proxyURL.Hostname(), "1080")
-	}
-	d := net.Dialer{Timeout: 10 * time.Second}
-	conn, err := d.DialContext(ctx, "tcp", proxyHost)
-	if err != nil {
-		return nil, fmt.Errorf("SOCKS5 dial failed: %w", err)
-	}
-	ok := false
-	defer func() {
-		if !ok {
-			_ = conn.Close()
-		}
-	}()
-	deadline := time.Now().Add(15 * time.Second)
-	if dl, exists := ctx.Deadline(); exists && dl.Before(deadline) {
-		deadline = dl
-	}
-	_ = conn.SetDeadline(deadline)
-
-	hasAuth := proxyURL.User != nil
-	if hasAuth {
-		if err := writeAll(conn, []byte{0x05, 0x02, 0x00, 0x02}); err != nil {
-			return nil, err
-		}
-	} else if err := writeAll(conn, []byte{0x05, 0x01, 0x00}); err != nil {
-		return nil, err
-	}
-
-	var greeting [2]byte
-	if _, err := io.ReadFull(conn, greeting[:]); err != nil {
-		return nil, err
-	}
-	if greeting[0] != 0x05 {
-		return nil, errors.New("invalid SOCKS5 version")
-	}
-	switch greeting[1] {
-	case 0x00:
-	case 0x02:
-		if proxyURL.User == nil {
-			return nil, errors.New("SOCKS5 requires credentials")
-		}
-		user := proxyURL.User.Username()
-		pass, _ := proxyURL.User.Password()
-		if len(user) > 255 || len(pass) > 255 {
-			return nil, errors.New("SOCKS5 credentials too long")
-		}
-		auth := []byte{0x01, byte(len(user))}
-		auth = append(auth, user...)
-		auth = append(auth, byte(len(pass)))
-		auth = append(auth, pass...)
-		if err := writeAll(conn, auth); err != nil {
-			return nil, err
-		}
-		var authResp [2]byte
-		if _, err := io.ReadFull(conn, authResp[:]); err != nil {
-			return nil, err
-		}
-		if authResp[1] != 0x00 {
-			return nil, errors.New("SOCKS5 authentication failed")
-		}
-	default:
-		return nil, fmt.Errorf("unsupported SOCKS5 auth method: 0x%x", greeting[1])
-	}
-
-	targetHost, targetPort, err := splitHostPortDefault(targetAddr, "443")
-	if err != nil {
-		return nil, err
-	}
-	req := []byte{0x05, 0x01, 0x00}
-	if ip := net.ParseIP(targetHost); ip != nil {
-		if v4 := ip.To4(); v4 != nil {
-			req = append(req, 0x01)
-			req = append(req, v4...)
-		} else {
-			req = append(req, 0x04)
-			req = append(req, ip.To16()...)
-		}
-	} else {
-		if len(targetHost) > 255 {
-			return nil, errors.New("target hostname too long")
-		}
-		// ATYP=domain: hostname resolution happens at the SOCKS server.
-		req = append(req, 0x03, byte(len(targetHost)))
-		req = append(req, targetHost...)
-	}
-	var port [2]byte
-	binary.BigEndian.PutUint16(port[:], targetPort)
-	req = append(req, port[:]...)
-	if err := writeAll(conn, req); err != nil {
-		return nil, err
-	}
-
-	var hdr [4]byte
-	if _, err := io.ReadFull(conn, hdr[:]); err != nil {
-		return nil, err
-	}
-	if hdr[0] != 0x05 || hdr[1] != 0x00 {
-		return nil, fmt.Errorf("SOCKS5 CONNECT rejected (rep=0x%x)", hdr[1])
-	}
-	switch hdr[3] {
-	case 0x01:
-		var discard [6]byte
-		_, err = io.ReadFull(conn, discard[:])
-	case 0x04:
-		var discard [18]byte
-		_, err = io.ReadFull(conn, discard[:])
-	case 0x03:
-		var n [1]byte
-		if _, err = io.ReadFull(conn, n[:]); err == nil {
-			discard := make([]byte, int(n[0])+2)
-			_, err = io.ReadFull(conn, discard)
-		}
-	default:
-		err = fmt.Errorf("unknown SOCKS5 address type: %d", hdr[3])
-	}
-	if err != nil {
-		return nil, err
-	}
-	_ = conn.SetDeadline(time.Time{})
-	ok = true
-	return conn, nil
-}
-
 type bufferedConn struct {
 	net.Conn
 	reader *bufio.Reader
@@ -469,19 +375,12 @@ func (c *bufferedConn) Read(p []byte) (int, error) {
 	return c.reader.Read(p)
 }
 
-func dialHTTPConnect(ctx context.Context, proxyURL *url.URL, targetAddr string) (net.Conn, error) {
-	proxyAddr := proxyURL.Host
-	if proxyURL.Port() == "" {
-		port := "80"
-		if strings.EqualFold(proxyURL.Scheme, "https") {
-			port = "443"
-		}
-		proxyAddr = net.JoinHostPort(proxyURL.Hostname(), port)
-	}
-	d := net.Dialer{Timeout: 10 * time.Second}
-	conn, err := d.DialContext(ctx, "tcp", proxyAddr)
-	if err != nil {
-		return nil, fmt.Errorf("HTTP upstream dial failed: %w", err)
+// dialProxyHandshake negotiates a proxy protocol over an already-open connection.
+// This is what makes multi-hop proxy chains possible: each hop tunnels to the
+// next proxy, rather than opening a separate direct connection.
+func dialProxyHandshake(ctx context.Context, conn net.Conn, proxyURL *url.URL, targetAddr string) (net.Conn, error) {
+	if conn == nil {
+		return nil, errors.New("nil proxy connection")
 	}
 	ok := false
 	defer func() {
@@ -489,75 +388,264 @@ func dialHTTPConnect(ctx context.Context, proxyURL *url.URL, targetAddr string) 
 			_ = conn.Close()
 		}
 	}()
-	if strings.EqualFold(proxyURL.Scheme, "https") {
-		tlsConn := tls.Client(conn, &tls.Config{ServerName: proxyURL.Hostname(), MinVersion: tls.VersionTLS12})
-		if err := tlsConn.HandshakeContext(ctx); err != nil {
-			return nil, fmt.Errorf("TLS to HTTPS proxy failed: %w", err)
-		}
-		conn = tlsConn
-	}
 
-	req := fmt.Sprintf("CONNECT %s HTTP/1.1\r\nHost: %s\r\n", targetAddr, targetAddr)
-	if proxyURL.User != nil {
-		password, _ := proxyURL.User.Password()
-		token := base64.StdEncoding.EncodeToString([]byte(proxyURL.User.Username() + ":" + password))
-		req += "Proxy-Authorization: Basic " + token + "\r\n"
+	deadline := time.Now().Add(15 * time.Second)
+	if dl, exists := ctx.Deadline(); exists && dl.Before(deadline) {
+		deadline = dl
 	}
-	req += "Proxy-Connection: Keep-Alive\r\n\r\n"
-	if err := writeAll(conn, []byte(req)); err != nil {
-		return nil, err
+	_ = conn.SetDeadline(deadline)
+
+	switch strings.ToLower(proxyURL.Scheme) {
+	case "socks5", "socks5h":
+		hasAuth := proxyURL.User != nil
+		if hasAuth {
+			if err := writeAll(conn, []byte{0x05, 0x02, 0x00, 0x02}); err != nil {
+				return nil, err
+			}
+		} else if err := writeAll(conn, []byte{0x05, 0x01, 0x00}); err != nil {
+			return nil, err
+		}
+
+		var greeting [2]byte
+		if _, err := io.ReadFull(conn, greeting[:]); err != nil {
+			return nil, err
+		}
+		if greeting[0] != 0x05 {
+			return nil, errors.New("invalid SOCKS5 version")
+		}
+		switch greeting[1] {
+		case 0x00:
+		case 0x02:
+			if proxyURL.User == nil {
+				return nil, errors.New("SOCKS5 requires credentials")
+			}
+			user := proxyURL.User.Username()
+			pass, _ := proxyURL.User.Password()
+			if len(user) == 0 || len(user) > 255 || len(pass) > 255 {
+				return nil, errors.New("SOCKS5 credentials must have a username and be at most 255 bytes")
+			}
+			auth := []byte{0x01, byte(len(user))}
+			auth = append(auth, user...)
+			auth = append(auth, byte(len(pass)))
+			auth = append(auth, pass...)
+			if err := writeAll(conn, auth); err != nil {
+				return nil, err
+			}
+			var authResp [2]byte
+			if _, err := io.ReadFull(conn, authResp[:]); err != nil {
+				return nil, err
+			}
+			if authResp[1] != 0x00 {
+				return nil, errors.New("SOCKS5 authentication failed")
+			}
+		default:
+			return nil, fmt.Errorf("unsupported SOCKS5 auth method: 0x%x", greeting[1])
+		}
+
+		host, port, err := splitHostPortDefault(targetAddr, "443")
+		if err != nil {
+			return nil, err
+		}
+
+		// socks5 resolves names locally; socks5h delegates DNS to the proxy.
+		if strings.EqualFold(proxyURL.Scheme, "socks5") && net.ParseIP(host) == nil {
+			ips, lookupErr := net.DefaultResolver.LookupIP(ctx, "ip", host)
+			if lookupErr != nil {
+				return nil, fmt.Errorf("local DNS lookup for %q failed: %w", host, lookupErr)
+			}
+			if len(ips) == 0 {
+				return nil, fmt.Errorf("local DNS lookup for %q returned no addresses", host)
+			}
+			host = ips[0].String()
+		}
+
+		req := []byte{0x05, 0x01, 0x00}
+		if ip := net.ParseIP(host); ip != nil {
+			if v4 := ip.To4(); v4 != nil {
+				req = append(req, 0x01)
+				req = append(req, v4...)
+			} else {
+				req = append(req, 0x04)
+				req = append(req, ip.To16()...)
+			}
+		} else {
+			if len(host) == 0 || len(host) > 255 {
+				return nil, errors.New("target hostname must be between 1 and 255 bytes")
+			}
+			req = append(req, 0x03, byte(len(host)))
+			req = append(req, host...)
+		}
+		var portBytes [2]byte
+		binary.BigEndian.PutUint16(portBytes[:], port)
+		req = append(req, portBytes[:]...)
+		if err := writeAll(conn, req); err != nil {
+			return nil, err
+		}
+
+		var hdr [4]byte
+		if _, err := io.ReadFull(conn, hdr[:]); err != nil {
+			return nil, err
+		}
+		if hdr[0] != 0x05 || hdr[1] != 0x00 {
+			return nil, fmt.Errorf("SOCKS5 CONNECT rejected (rep=0x%x)", hdr[1])
+		}
+		switch hdr[3] {
+		case 0x01:
+			var discard [6]byte
+			_, err = io.ReadFull(conn, discard[:])
+		case 0x04:
+			var discard [18]byte
+			_, err = io.ReadFull(conn, discard[:])
+		case 0x03:
+			var n [1]byte
+			if _, err = io.ReadFull(conn, n[:]); err == nil {
+				discard := make([]byte, int(n[0])+2)
+				_, err = io.ReadFull(conn, discard)
+			}
+		default:
+			err = fmt.Errorf("unknown SOCKS5 address type: %d", hdr[3])
+		}
+		if err != nil {
+			return nil, err
+		}
+		_ = conn.SetDeadline(time.Time{})
+		ok = true
+		return conn, nil
+
+	case "http", "https":
+		if strings.EqualFold(proxyURL.Scheme, "https") {
+			tlsConn := tls.Client(conn, &tls.Config{
+				ServerName: proxyURL.Hostname(),
+				MinVersion: tls.VersionTLS12,
+			})
+			if err := tlsConn.HandshakeContext(ctx); err != nil {
+				return nil, fmt.Errorf("TLS to HTTPS proxy failed: %w", err)
+			}
+			conn = tlsConn
+		}
+
+		req := fmt.Sprintf("CONNECT %s HTTP/1.1\r\nHost: %s\r\n", targetAddr, targetAddr)
+		if proxyURL.User != nil {
+			password, _ := proxyURL.User.Password()
+			token := base64.StdEncoding.EncodeToString([]byte(proxyURL.User.Username() + ":" + password))
+			req += "Proxy-Authorization: Basic " + token + "\r\n"
+		}
+		req += "Proxy-Connection: Keep-Alive\r\n\r\n"
+		if err := writeAll(conn, []byte(req)); err != nil {
+			return nil, err
+		}
+		reader := bufio.NewReader(conn)
+		tp := textproto.NewReader(reader)
+		statusLine, err := tp.ReadLine()
+		if err != nil {
+			return nil, err
+		}
+		fields := strings.Fields(statusLine)
+		if len(fields) < 2 || !strings.HasPrefix(fields[0], "HTTP/") {
+			return nil, fmt.Errorf("invalid upstream response: %q", statusLine)
+		}
+		code, err := strconv.Atoi(fields[1])
+		if err != nil {
+			return nil, fmt.Errorf("invalid upstream status: %q", statusLine)
+		}
+		if _, err := tp.ReadMIMEHeader(); err != nil {
+			return nil, err
+		}
+		if code != http.StatusOK {
+			return nil, fmt.Errorf("upstream rejected CONNECT: %s", statusLine)
+		}
+		_ = conn.SetDeadline(time.Time{})
+		ok = true
+		return &bufferedConn{Conn: conn, reader: reader}, nil
+	default:
+		return nil, fmt.Errorf("unsupported proxy scheme %q", proxyURL.Scheme)
 	}
-	reader := bufio.NewReader(conn)
-	tp := textproto.NewReader(reader)
-	statusLine, err := tp.ReadLine()
-	if err != nil {
-		return nil, err
-	}
-	fields := strings.Fields(statusLine)
-	if len(fields) < 2 || !strings.HasPrefix(fields[0], "HTTP/") {
-		return nil, fmt.Errorf("invalid upstream response: %q", statusLine)
-	}
-	code, err := strconv.Atoi(fields[1])
-	if err != nil {
-		return nil, fmt.Errorf("invalid upstream status: %q", statusLine)
-	}
-	if _, err := tp.ReadMIMEHeader(); err != nil {
-		return nil, err
-	}
-	if code != http.StatusOK {
-		return nil, fmt.Errorf("upstream rejected CONNECT: %s", statusLine)
-	}
-	_ = conn.SetDeadline(time.Time{})
-	ok = true
-	return &bufferedConn{Conn: conn, reader: reader}, nil
 }
+
+func proxyAddress(u *url.URL) (string, error) {
+	port := u.Port()
+	if port == "" {
+		switch strings.ToLower(u.Scheme) {
+		case "socks5", "socks5h":
+			port = "1080"
+		case "https":
+			port = "443"
+		default:
+			port = "80"
+		}
+	}
+	if u.Hostname() == "" {
+		return "", errors.New("proxy URL must include a hostname")
+	}
+	return net.JoinHostPort(u.Hostname(), port), nil
+}
+
+func dialProxy(ctx context.Context, proxyURL *url.URL, targetAddr string) (net.Conn, error) {
+	addr, err := proxyAddress(proxyURL)
+	if err != nil {
+		return nil, err
+	}
+	conn, err := (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return nil, fmt.Errorf("dial proxy %s failed: %w", addr, err)
+	}
+	return dialProxyHandshake(ctx, conn, proxyURL, targetAddr)
+}
+
+// func dialSOCKS5(ctx context.Context, proxyURL *url.URL, targetAddr string) (net.Conn, error) {
+// 	return dialProxy(ctx, proxyURL, targetAddr)
+// }
+
+// func dialHTTPConnect(ctx context.Context, proxyURL *url.URL, targetAddr string) (net.Conn, error) {
+// 	return dialProxy(ctx, proxyURL, targetAddr)
+// }
 
 func dialTarget(ctx context.Context, targetAddr string, cfg ProxyConfig) (net.Conn, string, error) {
 	if isDirectHost(targetAddr, cfg.DirectHosts) {
-		conn, err := (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "tcp", targetAddr)
+		conn, err := (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext(ctx, "tcp", targetAddr)
 		return conn, "DIRECT (RULE)", err
 	}
 	if !cfg.UpstreamEnabled {
-		conn, err := (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "tcp", targetAddr)
+		conn, err := (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext(ctx, "tcp", targetAddr)
 		return conn, "DIRECT (LOCAL DNS)", err
 	}
-	u, err := url.Parse(strings.TrimSpace(cfg.UpstreamURL))
+
+	first, err := url.Parse(strings.TrimSpace(cfg.UpstreamURL))
 	if err != nil {
 		return nil, "UPSTREAM ERROR", fmt.Errorf("invalid upstream URL: %w", err)
 	}
-	switch strings.ToLower(u.Scheme) {
-	case "socks5", "socks5h":
-		conn, err := dialSOCKS5(ctx, u, targetAddr)
-		return conn, "SOCKS5 -> " + u.Host, err
-	case "http":
-		conn, err := dialHTTPConnect(ctx, u, targetAddr)
-		return conn, "HTTP CONNECT -> " + u.Host, err
-	case "https":
-		conn, err := dialHTTPConnect(ctx, u, targetAddr)
-		return conn, "HTTPS CONNECT -> " + u.Host, err
-	default:
-		return nil, "UPSTREAM ERROR", errors.New("unsupported upstream scheme")
+	if !cfg.ChainEnabled {
+		conn, err := dialProxy(ctx, first, targetAddr)
+		return conn, strings.ToUpper(first.Scheme) + " -> " + first.Host, err
 	}
+
+	second, err := url.Parse(strings.TrimSpace(cfg.ChainURL))
+	if err != nil {
+		return nil, "CHAIN ERROR", fmt.Errorf("invalid second upstream URL: %w", err)
+	}
+	secondAddr, err := proxyAddress(second)
+	if err != nil {
+		return nil, "CHAIN ERROR", err
+	}
+
+	// Establish hop 1 directly, then ask hop 1 to tunnel to hop 2.
+	firstAddr, err := proxyAddress(first)
+	if err != nil {
+		return nil, "UPSTREAM ERROR", err
+	}
+	conn, err := (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext(ctx, "tcp", firstAddr)
+	if err != nil {
+		return nil, "UPSTREAM ERROR", fmt.Errorf("dial first proxy: %w", err)
+	}
+	conn, err = dialProxyHandshake(ctx, conn, first, secondAddr)
+	if err != nil {
+		return nil, "UPSTREAM ERROR", fmt.Errorf("first proxy could not reach second proxy: %w", err)
+	}
+	conn, err = dialProxyHandshake(ctx, conn, second, targetAddr)
+	if err != nil {
+		return nil, "CHAIN ERROR", fmt.Errorf("second proxy could not reach destination: %w", err)
+	}
+	return conn, strings.ToUpper(first.Scheme) + " -> " + strings.ToUpper(second.Scheme) + " -> " + targetAddr, nil
 }
 
 type countingReadCloser struct {
@@ -653,26 +741,25 @@ var transportCache = struct {
 
 func newTransport(cfg ProxyConfig) (*http.Transport, string, error) {
 	key := "direct"
+	route := "DIRECT (LOCAL DNS)"
 	if cfg.UpstreamEnabled {
 		key = strings.TrimSpace(cfg.UpstreamURL)
+		route = "UPSTREAM -> " + key
+		if cfg.ChainEnabled {
+			key += "|" + strings.TrimSpace(cfg.ChainURL)
+			route += " -> " + strings.TrimSpace(cfg.ChainURL)
+		}
 	}
+	// Direct-host rules affect the DialContext closure, so they must be part
+	// of the cache key too. Otherwise a config update could reuse stale routes.
+	key += "|direct:" + strings.Join(cfg.DirectHosts, ",")
+
 	transportCache.Lock()
 	defer transportCache.Unlock()
 	if existing := transportCache.items[key]; existing != nil {
-		route := "DIRECT (LOCAL DNS)"
-		if cfg.UpstreamEnabled {
-			u, err := url.Parse(key)
-			if err != nil {
-				return nil, "", err
-			}
-			if strings.HasPrefix(strings.ToLower(u.Scheme), "socks5") {
-				route = "SOCKS5 -> " + u.Host
-			} else {
-				route = "HTTP PROXY -> " + u.Host
-			}
-		}
 		return existing, route, nil
 	}
+
 	transport := &http.Transport{
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          100,
@@ -680,30 +767,13 @@ func newTransport(cfg ProxyConfig) (*http.Transport, string, error) {
 		IdleConnTimeout:       90 * time.Second,
 		TLSHandshakeTimeout:   10 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			conn, _, err := dialTarget(ctx, addr, cfg)
+			return conn, err
+		},
 	}
-	if !cfg.UpstreamEnabled {
-		transport.DialContext = (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext
-		transportCache.items[key] = transport
-		return transport, "DIRECT (LOCAL DNS)", nil
-	}
-	u, err := url.Parse(strings.TrimSpace(cfg.UpstreamURL))
-	if err != nil {
-		return nil, "", err
-	}
-	switch strings.ToLower(u.Scheme) {
-	case "socks5", "socks5h":
-		transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-			return dialSOCKS5(ctx, u, addr)
-		}
-		transportCache.items[key] = transport
-		return transport, "SOCKS5 -> " + u.Host, nil
-	case "http", "https":
-		transport.Proxy = http.ProxyURL(u)
-		transportCache.items[key] = transport
-		return transport, "HTTP PROXY -> " + u.Host, nil
-	default:
-		return nil, "", errors.New("unsupported upstream scheme")
-	}
+	transportCache.items[key] = transport
+	return transport, route, nil
 }
 
 func handleHTTP(w http.ResponseWriter, r *http.Request) {

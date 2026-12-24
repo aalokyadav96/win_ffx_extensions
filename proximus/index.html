@@ -6,13 +6,338 @@
 <meta name="color-scheme" content="dark">
 <title>GoProxy Bridge</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#111a2d;--panel2:#0d1628;--line:#26334b;--text:#e8edf7;--muted:#91a0b8;--blue:#5b9cff;--green:#35d39a;--amber:#f6b94b;--red:#ff6b78;--radius:14px}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#14213b 0,var(--bg) 48%);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-button,input,textarea{font:inherit}button{border:0;border-radius:9px;padding:9px 14px;background:var(--blue);color:#061326;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.08)}button:disabled{opacity:.55;cursor:wait}.secondary{background:#1b2941;color:var(--text);border:1px solid var(--line)}.danger{background:#3a202c;color:#ffb4bc;border:1px solid #663344}
-.wrap{max-width:1440px;margin:auto;padding:28px 22px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:13px}.brand h1{font-size:20px;margin:0;letter-spacing:-.4px}.sub{font-size:12px;color:var(--muted)}.statusbar{display:flex;gap:8px;flex-wrap:wrap}.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;background:#101a2c;color:var(--muted);font-size:12px}.dot{width:7px;height:7px;border-radius:50%;background:var(--amber)}.pill.ok .dot{background:var(--green);box-shadow:0 0 10px #35d39a66}.pill.bad .dot{background:var(--red)}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{background:linear-gradient(180deg,#131e33,#10192b);border:1px solid var(--line);border-radius:var(--radius);padding:17px;min-width:0;box-shadow:0 10px 30px #00000016}.stat{min-height:112px}.stat-head{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}.stat-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#1b2d4a;color:#8ab7ff}.value{font-size:27px;font-weight:750;letter-spacing:-.7px;margin-top:9px}.hint{font-size:11px;color:var(--muted);margin-top:2px}.section{margin-top:16px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.section-head h2{font-size:14px;margin:0}.section-head p{margin:2px 0 0;color:var(--muted);font-size:11px}.columns{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);gap:16px}.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}.field label{font-size:12px;color:var(--muted)}input[type=text],input[type=password],select,textarea{width:100%;border:1px solid var(--line);background:#0b1425;color:var(--text);border-radius:9px;padding:10px 11px;outline:none}input:focus,textarea:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #5b9cff20}textarea{min-height:76px;resize:vertical}.checkline{display:flex;align-items:center;gap:9px;color:var(--text);font-size:13px}.checkline input{accent-color:var(--blue);width:16px;height:16px}.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:15px}.muted{color:var(--muted)}.notice{display:none;padding:9px 11px;border-radius:9px;margin-top:12px;font-size:12px}.notice.show{display:block}.notice.success{background:#10352e;color:#9df0d0;border:1px solid #23624f}.notice.error{background:#3a202c;color:#ffb4bc;border:1px solid #663344}.chart{height:190px;width:100%;display:block}.chart-legend{display:flex;gap:16px;color:var(--muted);font-size:11px;margin-top:5px}.legend-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar input{max-width:230px}.toolbar select{width:auto;min-width:130px}.table-wrap{overflow:auto;max-height:480px;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid #223047}th{position:sticky;top:0;background:#152139;color:var(--muted);font-weight:650;z-index:1}tbody tr:hover{background:#ffffff08}tbody tr:last-child td{border-bottom:0}.route-bridge{color:var(--amber)}.route-direct{color:var(--green)}.status-error{color:var(--red)}.status-ok{color:var(--green)}.empty{text-align:center;color:var(--muted);padding:28px}.footer{margin-top:18px;color:#71809a;font-size:11px;text-align:center}.small{font-size:11px}.right{margin-left:auto}.hidden{display:none!important}
-@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}}
-@media(max-width:620px){.wrap{padding:18px 12px 35px}.top{align-items:flex-start;flex-direction:column}.grid{gap:9px}.card{padding:13px}.value{font-size:23px}.toolbar{width:100%}.toolbar input{max-width:none;flex:1}.section-head{align-items:flex-start;flex-direction:column}}
+:root{
+  color-scheme:dark;
+  --bg:#0e0f0d;
+  --bg-elev:#151613;
+  --panel:#1b1c18;
+  --panel-2:#23241f;
+  --line:#34362f;
+  --line-strong:#4d5046;
+  --text:#f5f3e9;
+  --muted:#adaea0;
+  --accent:#f2b84b;
+  --accent-bright:#ffd37a;
+  --accent-soft:rgba(242,184,75,.14);
+  --green:#70d69b;
+  --green-soft:rgba(112,214,155,.13);
+  --amber:#f2b84b;
+  --red:#ff7777;
+  --red-soft:rgba(255,119,119,.14);
+  --radius:14px;
+  --radius-sm:9px;
+  --shadow-card:0 14px 34px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.04);
+  --shadow-float:0 18px 42px rgba(0,0,0,.5);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+
+body{
+  margin:0;
+  min-height:100dvh;
+  background:
+    radial-gradient(900px 360px at 14% -4%, rgba(242,184,75,.09), transparent 65%),
+    radial-gradient(760px 320px at 88% 0%, rgba(112,214,155,.05), transparent 60%),
+    linear-gradient(180deg, #181915 0, var(--bg) 420px);
+  color:var(--text);
+  font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+
+button,input,textarea,select{font:inherit}
+
+button{
+  border:1px solid var(--accent);
+  background:linear-gradient(180deg, var(--accent-bright), var(--accent));
+  color:#17130b;
+  border-radius:var(--radius-sm);
+  padding:10px 16px;
+  font-weight:800;
+  letter-spacing:-.01em;
+  cursor:pointer;
+  box-shadow:0 2px 10px rgba(242,184,75,.18);
+  transition:background .16s ease,border-color .16s ease,transform .12s ease,box-shadow .16s ease;
+}
+button:hover{
+  background:linear-gradient(180deg, #ffe09d, var(--accent-bright));
+  border-color:#ffe09d;
+  box-shadow:0 6px 18px rgba(242,184,75,.28);
+}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
+  outline:2px solid var(--accent-bright);
+  outline-offset:2px;
+}
+button:disabled{opacity:.55;cursor:wait;box-shadow:none}
+
+.secondary{
+  background:var(--panel-2);
+  color:var(--text);
+  border:1px solid var(--line-strong);
+  box-shadow:none;
+}
+.secondary:hover{
+  background:#2d2f28;
+  border-color:#747869;
+  box-shadow:0 4px 14px rgba(0,0,0,.25);
+}
+
+.danger{
+  background:#371c19;
+  color:#ffd6cf;
+  border:1px solid #96483f;
+  box-shadow:none;
+}
+
+.wrap{max-width:1440px;margin:0 auto;padding:28px 24px 56px}
+
+.top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  margin-bottom:24px;
+  padding-bottom:18px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.brand{display:flex;flex-direction:column;gap:3px}
+.brand h1{
+  font-size:23px;
+  margin:0;
+  letter-spacing:-.03em;
+  line-height:1.15;
+}
+.sub{
+  font-size:11px;
+  color:var(--muted);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  font-weight:650;
+}
+.sub span{color:var(--accent);font-variant-numeric:tabular-nums}
+
+.statusbar{display:flex;gap:8px;flex-wrap:wrap}
+.pill{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 12px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:rgba(27,28,24,.88);
+  backdrop-filter:blur(8px);
+  color:var(--muted);
+  font-size:12px;
+  font-weight:650;
+}
+.dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--amber);
+  flex:none;
+  box-shadow:0 0 0 3px rgba(242,184,75,.18);
+}
+.pill.ok{color:#cff7de;border-color:rgba(112,214,155,.38);background:var(--green-soft)}
+.pill.ok .dot{background:var(--green);box-shadow:0 0 0 3px rgba(112,214,155,.22)}
+.pill.bad{color:#ffd5ce;border-color:rgba(255,119,119,.4);background:var(--red-soft)}
+.pill.bad .dot{background:var(--red);box-shadow:0 0 0 3px rgba(255,119,119,.22)}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+
+.card{
+  background:linear-gradient(165deg, rgba(35,37,31,.92), rgba(22,23,19,.96));
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px 20px;
+  min-width:0;
+  box-shadow:var(--shadow-card);
+  transition:border-color .18s ease,transform .18s ease;
+}
+.card:hover{border-color:var(--line-strong)}
+
+.stat{min-height:118px;display:flex;flex-direction:column;justify-content:space-between}
+.stat:hover{transform:translateY(-2px)}
+.stat-head{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;font-weight:650}
+.stat-icon{
+  width:32px;height:32px;
+  display:grid;place-items:center;
+  border-radius:var(--radius-sm);
+  background:var(--accent-soft);
+  border:1px solid rgba(242,184,75,.24);
+  color:var(--accent);
+  font-size:15px;
+}
+.value{
+  font-size:30px;
+  font-weight:800;
+  letter-spacing:-.035em;
+  margin-top:10px;
+  line-height:1.1;
+  font-variant-numeric:tabular-nums;
+}
+.hint{font-size:11.5px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+
+.section{margin-top:18px}
+.section-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:14px;
+  margin-bottom:14px;
+}
+.section-head h2{font-size:15.5px;margin:0;letter-spacing:-.02em}
+.section-head p{margin:3px 0 0;color:var(--muted);font-size:12px}
+
+.columns{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(340px,.88fr);gap:18px}
+
+.field{display:flex;flex-direction:column;gap:7px;margin:14px 0}
+.field label{font-size:12px;color:#e4e2d7;font-weight:650}
+
+input[type=text],input[type=password],select,textarea{
+  width:100%;
+  border:1px solid var(--line-strong);
+  background:rgba(13,14,12,.82);
+  color:var(--text);
+  border-radius:var(--radius-sm);
+  padding:10px 12px;
+  outline:none;
+  min-height:42px;
+  transition:border-color .15s ease,box-shadow .15s ease,background .15s ease;
+}
+input[type=text],input[type=password],textarea{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+input::placeholder,textarea::placeholder{color:#797a6f;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+input:focus,textarea:focus,select:focus{
+  border-color:var(--accent);
+  background:#11120f;
+  box-shadow:0 0 0 3px var(--accent-soft);
+}
+textarea{min-height:84px;resize:vertical}
+
+.checkline{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:var(--text);
+  font-size:13px;
+  font-weight:650;
+  margin:10px 0;
+  cursor:pointer;
+}
+.checkline input{accent-color:var(--accent);width:17px;height:17px;cursor:pointer}
+
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.muted{color:var(--muted)}
+
+.notice{
+  display:none;
+  padding:10px 13px;
+  border-radius:var(--radius-sm);
+  margin-top:12px;
+  font-size:12px;
+  font-weight:600;
+  line-height:1.45;
+}
+.notice.show{display:block}
+.notice.success{background:var(--green-soft);color:#cff7de;border:1px solid rgba(112,214,155,.38)}
+.notice.error{background:var(--red-soft);color:#ffd5ce;border:1px solid rgba(255,119,119,.4)}
+
+.chart{
+  height:200px;
+  width:100%;
+  display:block;
+  border-radius:var(--radius-sm);
+  background:rgba(12,13,11,.55);
+  border:1px solid rgba(255,255,255,.05);
+}
+.chart-legend{display:flex;gap:18px;color:var(--muted);font-size:12px;margin-top:10px;font-weight:600}
+.legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toolbar input{max-width:230px;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.toolbar select{width:auto;min-width:136px}
+
+.table-wrap{
+  overflow:auto;
+  max-height:480px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:rgba(13,14,12,.55);
+  scrollbar-color:var(--line-strong) transparent;
+  scrollbar-width:thin;
+}
+.table-wrap::-webkit-scrollbar{width:10px;height:10px}
+.table-wrap::-webkit-scrollbar-thumb{background:var(--line-strong);border:2px solid transparent;background-clip:content-box;border-radius:999px}
+.table-wrap::-webkit-scrollbar-track{background:transparent}
+
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 13px;border-bottom:1px solid rgba(255,255,255,.06)}
+th{
+  position:sticky;top:0;
+  background:#23241f;
+  color:#e4e2d7;
+  font-weight:750;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+  z-index:1;
+  box-shadow:inset 0 -1px 0 var(--line);
+}
+tbody tr{transition:background .12s ease}
+tbody tr:nth-child(even){background:rgba(255,255,255,.015)}
+tbody tr:hover{background:rgba(242,184,75,.06)}
+tbody tr:last-child td{border-bottom:0}
+
+.route-bridge,.route-direct,.status-error,.status-ok{
+  display:inline-flex;
+  align-items:center;
+  padding:2px 8px;
+  border-radius:999px;
+  font-weight:700;
+  font-size:11px;
+}
+.route-bridge{color:var(--amber);background:var(--accent-soft)}
+.route-direct{color:var(--green);background:var(--green-soft)}
+.status-error{color:var(--red);background:var(--red-soft)}
+.status-ok{color:var(--green);background:var(--green-soft)}
+
+.empty{text-align:center;color:var(--muted);padding:34px 16px}
+.footer{margin-top:22px;color:#8e8f83;font-size:11.5px;text-align:center}
+.small{font-size:11.5px;line-height:1.5}
+.right{margin-left:auto}
+.hidden{display:none!important}
+
+.chain-panel{
+  margin:14px 0 8px;
+  padding:14px 15px;
+  border:1px solid rgba(242,184,75,.28);
+  border-radius:11px;
+  background:linear-gradient(180deg, rgba(242,184,75,.06), rgba(20,21,17,.75));
+}
+.chain-panel .field:first-child{margin-top:8px}
+.chain-title{font-size:11.5px;color:var(--accent);font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.route-preview{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:11px;color:var(--muted);font-size:11px}
+.route-preview span{border:1px solid var(--line-strong);border-radius:6px;padding:4px 8px;background:rgba(15,16,13,.85)}
+.route-preview b{color:var(--accent);font-weight:800}
+
+@media(max-width:1050px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .columns{grid-template-columns:1fr}
+}
+@media(max-width:620px){
+  .wrap{padding:18px 12px 38px}
+  .top{align-items:flex-start;flex-direction:column}
+  .grid{gap:10px}
+  .card{padding:14px 15px}
+  .value{font-size:24px}
+  .toolbar{width:100%}
+  .toolbar input{max-width:none;flex:1}
+  .section-head{align-items:flex-start;flex-direction:column}
+  .columns{gap:12px}
+  .stat{min-height:106px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
+}
 </style>
 </head>
 <body>
@@ -39,16 +364,25 @@ button,input,textarea{font:inherit}button{border:0;border-radius:9px;padding:9px
     <section class="card">
       <div class="section-head"><div><h2>Traffic throughput</h2><p>Live payload throughput, sampled once per second</p></div><span class="pill ok"><i class="dot"></i>Live</span></div>
       <canvas id="trafficChart" class="chart" aria-label="Live upload and download throughput chart"></canvas>
-      <div class="chart-legend"><span><i class="legend-dot" style="background:#5b9cff"></i>Upload</span><span><i class="legend-dot" style="background:#35d39a"></i>Download</span></div>
+      <div class="chart-legend"><span><i class="legend-dot" style="background:#f2b84b"></i>Upload</span><span><i class="legend-dot" style="background:#35d39a"></i>Download</span></div>
     </section>
 
     <section class="card">
       <div class="section-head"><div><h2>Upstream routing</h2><p>Changes are saved to config.json</p></div></div>
       <form id="configForm">
         <label class="checkline"><input type="checkbox" id="upstreamEnabled"> Enable upstream proxy</label>
-        <div class="field"><label for="upstreamUrl">Upstream URL</label><input id="upstreamUrl" type="text" spellcheck="false" placeholder="socks5h://127.0.0.1:1080"></div>
-        <div class="small muted">Supported upstream schemes: SOCKS5, SOCKS5H, HTTP and HTTPS. HTTPS CONNECT tunnels use the configured upstream as well.</div>
-        <div class="field"><label for="directHosts">Direct-route host rules (one per line or comma-separated)</label><textarea id="directHosts" placeholder="intranet.example.com&#10;.internal.example"></textarea><div class="small muted">Exact host and subdomains bypass the upstream. Direct routes use local DNS.</div></div>
+        <div class="field"><label for="upstreamUrl">Primary upstream URL</label><input id="upstreamUrl" type="text" spellcheck="false" placeholder="socks5h://127.0.0.1:1080"></div>
+        <div class="small muted">Supported: SOCKS5, SOCKS5H, HTTP and HTTPS CONNECT. Add credentials in the URL when required, for example socks5h://user:pass@host:1080.</div>
+        <div class="chain-panel">
+          <div class="chain-title">Proxy chain · second hop</div>
+          <label class="checkline"><input type="checkbox" id="chainEnabled"> Connect through another proxy</label>
+          <div id="chainFields" class="hidden">
+            <div class="field"><label for="chainUrl">Second upstream URL</label><input id="chainUrl" type="text" spellcheck="false" placeholder="socks5h://192.168.1.100:1080"></div>
+            <div class="small muted">Traffic is tunneled through the primary proxy first, then the second proxy, before reaching the destination.</div>
+            <div class="route-preview"><span>This proxy</span><b>›</b><span>Primary upstream</span><b>›</b><span>Second upstream</span><b>›</b><span>Destination</span></div>
+          </div>
+        </div>
+        <div class="field"><label for="directHosts">Direct-route host rules (one per line or comma-separated)</label><textarea id="directHosts" placeholder="intranet.example.com&#10;.internal.example"></textarea><div class="small muted">Exact host and subdomains bypass all upstream proxies. Direct routes use local DNS.</div></div>
         <div class="actions"><button type="button" id="testBtn" class="secondary">Test upstream</button><button type="submit" id="applyBtn">Apply configuration</button></div>
         <div id="configNotice" class="notice" role="status"></div>
         <div id="testNotice" class="notice" role="status"></div>
@@ -111,14 +445,14 @@ function drawChart() {
   const w=rect.width,h=190,pad=10;
   ctx.clearRect(0,0,w,h);
   const max=Math.max(1024,...history.tx,...history.rx)*1.15;
-  ctx.font='10px system-ui'; ctx.fillStyle='#8292ad'; ctx.strokeStyle='#26334b'; ctx.lineWidth=1;
+  ctx.font='10px system-ui'; ctx.fillStyle='#b8b7aa'; ctx.strokeStyle='#41433c'; ctx.lineWidth=1;
   for(let i=0;i<4;i++){const y=pad+(h-pad*2)*i/3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
   const draw=(values,color)=>{
     ctx.beginPath();
     values.forEach((v,i)=>{const x=i/(values.length-1)*w,y=h-pad-(v/max)*(h-pad*2);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
     ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();
   };
-  draw(history.tx,'#5b9cff');draw(history.rx,'#35d39a');
+  draw(history.tx,'#f2b84b');draw(history.rx,'#70d69b');
 }
 window.addEventListener('resize',drawChart);
 
@@ -163,9 +497,12 @@ async function loadConfig() {
     $('listenAddr').textContent=cfg.listen_addr;
     $('upstreamEnabled').checked=!!cfg.upstream_enabled;
     $('upstreamUrl').value=cfg.upstream_url||'';
+    $('chainEnabled').checked=!!cfg.chain_enabled;
+    $('chainUrl').value=cfg.chain_url||'';
+    $('chainFields').classList.toggle('hidden',!cfg.chain_enabled);
     $('directHosts').value=(cfg.direct_hosts||[]).join('\n');
     setPill('proxyStatus','Proxy API reachable','ok');
-    setPill('upstreamStatus',cfg.upstream_enabled?'Upstream enabled':'Upstream disabled',cfg.upstream_enabled?'ok':'');
+    setPill('upstreamStatus',cfg.chain_enabled?'Two-hop chain enabled':(cfg.upstream_enabled?'Upstream enabled':'Upstream disabled'),cfg.upstream_enabled?'ok':'');
   } catch(err) {
     setPill('proxyStatus','API unavailable','bad');
     showNotice('configNotice',`Could not load configuration: ${err.message}`,'error');
@@ -180,13 +517,16 @@ async function saveConfig(event) {
   const payload={
     upstream_enabled:$('upstreamEnabled').checked,
     upstream_url:$('upstreamUrl').value.trim(),
+    chain_enabled:$('chainEnabled').checked,
+    chain_url:$('chainUrl').value.trim(),
     direct_hosts:parseHosts($('directHosts').value)
   };
   try {
     const res=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     if(!res.ok)throw new Error(await res.text());
     const cfg=await res.json();
-    setPill('upstreamStatus',cfg.upstream_enabled?'Upstream enabled':'Upstream disabled',cfg.upstream_enabled?'ok':'');
+    const routeLabel=cfg.chain_enabled?'Two-hop chain enabled':(cfg.upstream_enabled?'Upstream enabled':'Upstream disabled');
+    setPill('upstreamStatus',routeLabel,(cfg.upstream_enabled?'ok':''));
     showNotice('configNotice','Configuration validated and saved to disk.','success');
   } catch(err) { showNotice('configNotice',err.message,'error'); }
   finally {button.disabled=false;button.textContent='Apply configuration';}
@@ -223,6 +563,16 @@ async function loadInitialData() {
   } catch(err) {console.warn('Initial dashboard data unavailable',err);}
 }
 $('configForm').addEventListener('submit',saveConfig);
+$('chainEnabled').addEventListener('change',()=>{
+  $('chainFields').classList.toggle('hidden',!$('chainEnabled').checked);
+  if($('chainEnabled').checked) $('upstreamEnabled').checked=true;
+});
+$('upstreamEnabled').addEventListener('change',()=>{
+  if(!$('upstreamEnabled').checked){
+    $('chainEnabled').checked=false;
+    $('chainFields').classList.add('hidden');
+  }
+});
 $('testBtn').addEventListener('click',testUpstream);
 $('clearBtn').addEventListener('click',()=>{allLogs=[];renderLogs();});
 $('searchBox').addEventListener('input',renderLogs);
