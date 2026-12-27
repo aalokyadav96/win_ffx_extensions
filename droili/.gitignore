@@ -1,0 +1,7 @@
+dist/
+*.apk
+*.aab
+.gradle/
+.idea/
+local.properties
+.DS_Store

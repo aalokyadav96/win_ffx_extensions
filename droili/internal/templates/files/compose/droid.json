@@ -1,0 +1,6 @@
+{
+  "name": "{{.Name}}",
+  "packageName": "{{.PackageName}}",
+  "template": "compose",
+  "droidVersion": "0.1.0"
+}
