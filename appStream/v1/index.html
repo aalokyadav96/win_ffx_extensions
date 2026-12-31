@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WinPhone</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #111;
+      color: #eee;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      gap: 8px;
+      padding: 8px;
+      background: #1b1b1b;
+      border-bottom: 1px solid #333;
+      align-items: center;
+    }
+    select, button {
+      background: #2a2a2a;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    select { flex: 1; min-width: 0; }
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #stream {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    #status {
+      font-size: 12px;
+      color: #888;
+      padding: 4px 8px;
+      text-align: center;
+      background: #161616;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <select id="winSelect"></select>
+    <button id="refreshBtn">↻</button>
+  </header>
+  <main>
+    <img id="stream" alt="Select a window" />
+  </main>
+  <div id="status">Disconnected</div>
+
+  <script>
+    const winSelect = document.getElementById("winSelect");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const streamImg = document.getElementById("stream");
+    const statusEl = document.getElementById("status");
+
+    let ws = null;
+    let lastUrl = null;
+
+    async function loadWindows() {
+      statusEl.textContent = "Loading windows...";
+      const res = await fetch("/windows");
+      const wins = await res.json();
+      winSelect.innerHTML = `<option value="">-- Select window --</option>`;
+      for (const w of wins) {
+        const opt = document.createElement("option");
+        opt.value = w.hwnd;
+        opt.textContent = `${w.title} (${w.width}×${w.height})`;
+        winSelect.appendChild(opt);
+      }
+      statusEl.textContent = `Found ${wins.length} windows`;
+    }
+
+    function connect(hwnd) {
+      if (ws) {
+        ws.close();
+        ws = null;
+      }
+      if (!hwnd) return;
+
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(`${proto}//${location.host}/ws?hwnd=${hwnd}`);
+      ws.binaryType = "blob";
+
+      ws.onopen = () => { statusEl.textContent = "Connected"; };
+      ws.onclose = () => { statusEl.textContent = "Disconnected"; };
+      ws.onerror = () => { statusEl.textContent = "Error"; };
+
+      ws.onmessage = (e) => {
+        const url = URL.createObjectURL(e.data);
+        streamImg.src = url;
+        if (lastUrl) URL.revokeObjectURL(lastUrl);
+        lastUrl = url;
+      };
+    }
+
+    function getNormalizedCoords(clientX, clientY) {
+      const rect = streamImg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const x = (clientX - rect.left) / rect.width;
+      const y = (clientY - rect.top) / rect.height;
+      if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+      return { x, y };
+    }
+
+    function sendEvent(ev) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(ev));
+      }
+    }
+
+    // Touch handling: drag = scroll, tap = click
+    let touchStartY = 0;
+    let touchStartX = 0;
+    let lastTouchY = 0;
+    let moved = false;
+
+    streamImg.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      lastTouchY = t.clientY;
+      moved = false;
+    }, { passive: false });
+
+    streamImg.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dy = t.clientY - lastTouchY;
+
+      if (Math.abs(t.clientY - touchStartY) > 6 || Math.abs(t.clientX - touchStartX) > 6) {
+        moved = true;
+      }
+
+      if (Math.abs(dy) >= 4) {
+        const pos = getNormalizedCoords(t.clientX, t.clientY);
+        if (pos) {
+          // Swipe up (dy < 0) -> scroll down (negative WHEEL_DELTA)
+          const delta = Math.round(dy * 2.5);
+          sendEvent({ type: "scroll", x: pos.x, y: pos.y, delta });
+        }
+        lastTouchY = t.clientY;
+      }
+    }, { passive: false });
+
+    streamImg.addEventListener("touchend", (e) => {
+      if (!moved) {
+        const pos = getNormalizedCoords(touchStartX, touchStartY);
+        if (pos) {
+          sendEvent({ type: "click", x: pos.x, y: pos.y });
+        }
+      }
+    });
+
+    // Desktop fallback for testing in browser
+    streamImg.addEventListener("click", (e) => {
+      const pos = getNormalizedCoords(e.clientX, e.clientY);
+      if (pos) sendEvent({ type: "click", x: pos.x, y: pos.y });
+    });
+
+    streamImg.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const pos = getNormalizedCoords(e.clientX, e.clientY);
+      if (pos) {
+        sendEvent({ type: "scroll", x: pos.x, y: pos.y, delta: e.deltaY < 0 ? 120 : -120 });
+      }
+    }, { passive: false });
+
+    winSelect.addEventListener("change", () => connect(winSelect.value));
+    refreshBtn.addEventListener("click", loadWindows);
+
+    loadWindows();
+  </script>
+</body>
+</html>

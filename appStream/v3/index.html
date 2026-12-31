@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WinPhone v3</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0d0f12;
+      color: #e6e8eb;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    header, .drawer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px;
+      background: #16191f;
+      border-bottom: 1px solid #282d37;
+      align-items: center;
+    }
+    select, button, input {
+      background: #222730;
+      color: #e6e8eb;
+      border: 1px solid #353c4a;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 13px;
+    }
+    #winSelect { flex: 1 1 200px; min-width: 0; }
+    #scrollModeSelect { max-width: 118px; }
+    input { flex: 1; }
+    .drawer { display: none; }
+    .drawer.open { display: flex; }
+    #viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    #stream {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: #9aa2b1;
+      padding: 5px 10px;
+      background: #13161c;
+      border-top: 1px solid #222730;
+    }
+    .diag {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <select id="winSelect"></select>
+    <select id="scrollModeSelect" title="Scroll routing mode">
+      <option value="auto">scroll: auto</option>
+      <option value="wheel">scroll: wheel</option>
+      <option value="vscroll">scroll: vscroll</option>
+      <option value="parked-fg">scroll: parked-fg</option>
+    </select>
+    <button id="refreshBtn" title="Refresh windows">↻</button>
+    <button id="restoreBtn" title="Restore (no focus)">⤢</button>
+    <button id="modeBtn" title="Click mode: PostMessage (no focus)">BG</button>
+    <button id="zoomOutBtn" title="Zoom out">−</button>
+    <button id="zoomResetBtn" title="Reset zoom">1.0x</button>
+    <button id="zoomInBtn" title="Zoom in">+</button>
+    <button id="typeBtn" title="Send text">⌨</button>
+  </header>
+  <div id="typeDrawer" class="drawer">
+    <input id="textInput" type="text" placeholder="Type text to send to window..." autocomplete="off" />
+    <button id="sendTextBtn">Send</button>
+  </div>
+  <main id="viewport">
+    <div id="stage">
+      <img id="stream" alt="Select a window" />
+    </div>
+  </main>
+  <footer>
+    <span id="status">Disconnected</span>
+    <span id="metrics">0 fps · 0 ms · drop 0</span>
+    <span id="diag" class="diag">target: -</span>
+  </footer>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const token = params.get("token") || "";
+    const scale = params.get("scale") || "0.65";
+    const quality = params.get("q") || "62";
+
+    const winSelect = document.getElementById("winSelect");
+    const scrollModeSelect = document.getElementById("scrollModeSelect");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const restoreBtn = document.getElementById("restoreBtn");
+    const modeBtn = document.getElementById("modeBtn");
+    const zoomOutBtn = document.getElementById("zoomOutBtn");
+    const zoomResetBtn = document.getElementById("zoomResetBtn");
+    const zoomInBtn = document.getElementById("zoomInBtn");
+    const typeBtn = document.getElementById("typeBtn");
+    const typeDrawer = document.getElementById("typeDrawer");
+    const textInput = document.getElementById("textInput");
+    const sendTextBtn = document.getElementById("sendTextBtn");
+    const viewport = document.getElementById("viewport");
+    const stage = document.getElementById("stage");
+    const streamImg = document.getElementById("stream");
+    const statusEl = document.getElementById("status");
+    const metricsEl = document.getElementById("metrics");
+    const diagEl = document.getElementById("diag");
+
+    let ws = null;
+    let currentHWND = "";
+    let lastUrl = null;
+    let frameCount = 0;
+    let lastFrameMs = 0;
+    let lastDropped = 0;
+    let reconnectTimer = null;
+    let clickMode = "post"; // "post" | "activate"
+
+    // Zoom & pan state
+    const MIN_ZOOM = 1;
+    const MAX_ZOOM = 4;
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+
+    function clampPan() {
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight;
+      const scaledW = vw * zoom;
+      const scaledH = vh * zoom;
+      const minX = Math.min(0, vw - scaledW);
+      const minY = Math.min(0, vh - scaledH);
+      panX = Math.max(minX, Math.min(0, panX));
+      panY = Math.max(minY, Math.min(0, panY));
+    }
+
+    function applyTransform() {
+      clampPan();
+      stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      zoomResetBtn.textContent = `${zoom.toFixed(1)}x`;
+    }
+
+    function setZoomAt(nextZoom, clientX, clientY) {
+      const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, nextZoom));
+      if (clamped === zoom) return;
+
+      const vRect = viewport.getBoundingClientRect();
+      const anchorX = (clientX ?? vRect.left + vRect.width / 2) - vRect.left;
+      const anchorY = (clientY ?? vRect.top + vRect.height / 2) - vRect.top;
+
+      const worldX = (anchorX - panX) / zoom;
+      const worldY = (anchorY - panY) / zoom;
+      zoom = clamped;
+      panX = anchorX - worldX * zoom;
+      panY = anchorY - worldY * zoom;
+
+      if (zoom <= MIN_ZOOM) {
+        zoom = MIN_ZOOM;
+        panX = 0;
+        panY = 0;
+      }
+      applyTransform();
+    }
+
+    setInterval(() => {
+      metricsEl.textContent = `${frameCount} fps · ${lastFrameMs} ms · drop ${lastDropped}`;
+      frameCount = 0;
+    }, 1000);
+
+    function authQS() {
+      return token ? `&token=${encodeURIComponent(token)}` : "";
+    }
+
+    async function loadWindows() {
+      const q = token ? `?token=${encodeURIComponent(token)}` : "";
+      const res = await fetch(`/windows${q}`);
+      if (!res.ok) {
+        statusEl.textContent = `HTTP ${res.status}`;
+        return;
+      }
+      const wins = await res.json();
+      winSelect.innerHTML = `<option value="">-- Select window --</option>`;
+      for (const w of wins) {
+        const opt = document.createElement("option");
+        opt.value = w.hwnd;
+        const proc = w.process ? `[${w.process}] ` : "";
+        const min = w.minimized ? " (minimized)" : "";
+        opt.textContent = `${proc}${w.title} (${w.width}×${w.height})${min}`;
+        winSelect.appendChild(opt);
+      }
+      if (currentHWND) winSelect.value = currentHWND;
+      statusEl.textContent = `${wins.length} windows`;
+    }
+
+    function connect(hwnd, delay = 0) {
+      clearTimeout(reconnectTimer);
+      if (ws) { ws.onclose = null; ws.close(); ws = null; }
+      currentHWND = hwnd;
+      if (!hwnd) return;
+
+      reconnectTimer = setTimeout(() => {
+        const proto = location.protocol === "https:" ? "wss:" : "ws:";
+        ws = new WebSocket(`${proto}//${location.host}/ws?hwnd=${hwnd}&scale=${scale}&q=${quality}${authQS()}`);
+        ws.binaryType = "blob";
+
+        ws.onopen = () => { statusEl.textContent = "Streaming"; };
+        ws.onerror = () => { statusEl.textContent = "WS error"; };
+        ws.onclose = () => {
+          statusEl.textContent = "Reconnecting...";
+          if (currentHWND) connect(currentHWND, 1200);
+        };
+        ws.onmessage = (e) => {
+          if (typeof e.data === "string") {
+            const meta = JSON.parse(e.data);
+            if (meta.type === "meta") {
+              lastFrameMs = meta.ms;
+              lastDropped = meta.dropped ?? lastDropped;
+              const cls = meta.targetClass || "-";
+              const act = meta.lastAction || "-";
+              diagEl.textContent = `target: ${cls} (${act})`;
+            }
+            return;
+          }
+          const url = URL.createObjectURL(e.data);
+          streamImg.src = url;
+          if (lastUrl) URL.revokeObjectURL(lastUrl);
+          lastUrl = url;
+          frameCount++;
+        };
+      }, delay);
+    }
+
+    function sendEvent(ev) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(ev));
+      }
+    }
+
+    function normCoords(clientX, clientY) {
+      const rect = streamImg.getBoundingClientRect();
+      if (!rect.width || !rect.height || !streamImg.naturalWidth || !streamImg.naturalHeight) return null;
+
+      const boxRatio = rect.width / rect.height;
+      const imgRatio = streamImg.naturalWidth / streamImg.naturalHeight;
+      let drawW = rect.width, drawH = rect.height, offsetX = 0, offsetY = 0;
+
+      if (imgRatio > boxRatio) {
+        drawH = rect.width / imgRatio;
+        offsetY = (rect.height - drawH) / 2;
+      } else {
+        drawW = rect.height * imgRatio;
+        offsetX = (rect.width - drawW) / 2;
+      }
+
+      const x = (clientX - rect.left - offsetX) / drawW;
+      const y = (clientY - rect.top - offsetY) / drawH;
+      if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+      return { x, y };
+    }
+
+    // Touch gestures
+    let touchMode = "none"; // "none" | "one" | "pinch"
+    let touchId = null, startX = 0, startY = 0, lastX = 0, lastY = 0, lastT = 0;
+    let lastTapT = 0, lastTapX = 0, lastTapY = 0;
+    let pinchStartDist = 0, pinchStartZoom = 1, pinchMidX = 0, pinchMidY = 0;
+    let velocityY = 0, moved = false, longPressTimer = null, inertiaRAF = null;
+
+    function stopInertia() {
+      if (inertiaRAF) { cancelAnimationFrame(inertiaRAF); inertiaRAF = null; }
+    }
+
+    function startInertia(x, y) {
+      stopInertia();
+      const scrollMode = scrollModeSelect.value;
+      const step = () => {
+        if (Math.abs(velocityY) < 0.15) return;
+        sendEvent({
+          type: "scroll",
+          x,
+          y,
+          delta: Math.round(velocityY * 18),
+          scrollMode,
+        });
+        velocityY *= 0.92;
+        inertiaRAF = requestAnimationFrame(step);
+      };
+      inertiaRAF = requestAnimationFrame(step);
+    }
+
+    function touchDist(t0, t1) {
+      return Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+    }
+
+    viewport.addEventListener("touchstart", (e) => {
+      stopInertia();
+      clearTimeout(longPressTimer);
+
+      if (e.touches.length === 2) {
+        touchMode = "pinch";
+        moved = true;
+        const [a, b] = e.touches;
+        pinchStartDist = Math.max(1, touchDist(a, b));
+        pinchStartZoom = zoom;
+        pinchMidX = (a.clientX + b.clientX) / 2;
+        pinchMidY = (a.clientY + b.clientY) / 2;
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        touchMode = "one";
+        const t = e.touches[0];
+        touchId = t.identifier;
+        startX = t.clientX; startY = t.clientY;
+        lastX = t.clientX; lastY = t.clientY;
+        lastT = performance.now();
+        velocityY = 0; moved = false;
+
+        longPressTimer = setTimeout(() => {
+          if (!moved && touchMode === "one") {
+            const p = normCoords(startX, startY);
+            if (p) sendEvent({ type: "rclick", x: p.x, y: p.y });
+            moved = true;
+          }
+        }, 550);
+      }
+    }, { passive: false });
+
+    viewport.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+
+      if (touchMode === "pinch" && e.touches.length >= 2) {
+        const [a, b] = e.touches;
+        const dist = touchDist(a, b);
+        const midX = (a.clientX + b.clientX) / 2;
+        const midY = (a.clientY + b.clientY) / 2;
+        panX += midX - pinchMidX;
+        panY += midY - pinchMidY;
+        pinchMidX = midX;
+        pinchMidY = midY;
+        setZoomAt(pinchStartZoom * (dist / pinchStartDist), midX, midY);
+        return;
+      }
+
+      if (touchMode !== "one") return;
+      const t = [...e.touches].find(x => x.identifier === touchId);
+      if (!t) return;
+
+      const now = performance.now();
+      const dt = Math.max(8, now - lastT);
+      const dx = t.clientX - lastX;
+      const dy = t.clientY - lastY;
+
+      if (Math.hypot(t.clientX - startX, t.clientY - startY) > 8) {
+        moved = true;
+        clearTimeout(longPressTimer);
+      }
+
+      if (zoom > 1.01) {
+        if (moved) {
+          panX += dx;
+          panY += dy;
+          applyTransform();
+        }
+      } else if (Math.abs(dx) >= 2 || Math.abs(dy) >= 2) {
+        const p = normCoords(t.clientX, t.clientY);
+        if (p) {
+          if (Math.abs(dx) > Math.abs(dy) * 1.4) {
+            sendEvent({
+              type: "hscroll",
+              x: p.x,
+              y: p.y,
+              delta: Math.round(dx * 2.8),
+            });
+          } else {
+            sendEvent({
+              type: "scroll",
+              x: p.x,
+              y: p.y,
+              delta: Math.round(dy * 2.8),
+              scrollMode: scrollModeSelect.value,
+            });
+            velocityY = dy / dt;
+          }
+        }
+      }
+
+      lastX = t.clientX;
+      lastY = t.clientY;
+      lastT = now;
+    }, { passive: false });
+
+    viewport.addEventListener("touchend", (e) => {
+      clearTimeout(longPressTimer);
+      if (e.touches.length > 0) {
+        touchMode = "none";
+        return;
+      }
+
+      if (touchMode === "one" && !moved) {
+        const now = performance.now();
+        const isDoubleTap = (now - lastTapT) < 300 && Math.hypot(startX - lastTapX, startY - lastTapY) < 28;
+        if (isDoubleTap) {
+          setZoomAt(zoom > 1.01 ? 1 : 2, startX, startY);
+          lastTapT = 0;
+        } else {
+          lastTapT = now; lastTapX = startX; lastTapY = startY;
+          const p = normCoords(startX, startY);
+          if (p) sendEvent({ type: "click", x: p.x, y: p.y, clickMode });
+        }
+      } else if (touchMode === "one" && zoom <= 1.01) {
+        const p = normCoords(startX, startY);
+        if (p && Math.abs(velocityY) > 0.25) startInertia(p.x, p.y);
+      }
+      touchMode = "none";
+    });
+
+    // Desktop browser fallback
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+        setZoomAt(zoom * factor, e.clientX, e.clientY);
+        return;
+      }
+      const p = normCoords(e.clientX, e.clientY);
+      if (p) {
+        sendEvent({
+          type: "scroll",
+          x: p.x,
+          y: p.y,
+          delta: e.deltaY < 0 ? 120 : -120,
+          scrollMode: scrollModeSelect.value,
+        });
+      }
+    }, { passive: false });
+
+    streamImg.addEventListener("click", (e) => {
+      const p = normCoords(e.clientX, e.clientY);
+      if (p) sendEvent({ type: "click", x: p.x, y: p.y, clickMode });
+    });
+
+    zoomInBtn.addEventListener("click", () => setZoomAt(zoom + 0.5));
+    zoomOutBtn.addEventListener("click", () => setZoomAt(zoom - 0.5));
+    zoomResetBtn.addEventListener("click", () => { zoom = 1; panX = 0; panY = 0; applyTransform(); });
+
+    modeBtn.addEventListener("click", () => {
+      clickMode = clickMode === "post" ? "activate" : "post";
+      modeBtn.textContent = clickMode === "post" ? "BG" : "FG";
+      modeBtn.title = clickMode === "post"
+        ? "Click mode: PostMessage (no focus)"
+        : "Click mode: Brief focus + real click";
+    });
+    restoreBtn.addEventListener("click", () => sendEvent({ type: "restore", x: 0, y: 0 }));
+    typeBtn.addEventListener("click", () => {
+      typeDrawer.classList.toggle("open");
+      if (typeDrawer.classList.contains("open")) textInput.focus();
+    });
+    sendTextBtn.addEventListener("click", () => {
+      if (!textInput.value) return;
+      sendEvent({ type: "char", x: 0, y: 0, text: textInput.value });
+      textInput.value = "";
+    });
+    textInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendTextBtn.click();
+    });
+    winSelect.addEventListener("change", () => connect(winSelect.value));
+    refreshBtn.addEventListener("click", loadWindows);
+
+    loadWindows();
+  </script>
+</body>
+</html>
